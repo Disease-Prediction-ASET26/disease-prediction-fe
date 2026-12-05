@@ -15,8 +15,19 @@ RUN npm run build -- --sourcemap
 FROM nginx/nginx-unprivileged:1.31.9-alpine3.24@sha256:60214a103e6f38e953ff957f34b1f2e97a9db801ab2df3821da955d0fe6cadd6 AS runtime
 ARG VITE_HANKO_API_URL=https://identity-dev.pocket-doc.app
 USER root
+# Patch OS packages flagged by the image scan. apk upgrade pulls current
+# revisions; the explicit floors document the CVEs fixed and ensure the layer
+# is rebuilt (and the scan passes) when the base image digest has not moved:
+#   busybox/ssl_client >= 1.37.0-r32  CVE-2026-140044
+#   openssl (libssl3/libcrypto3) >= 3.5.10-r0  CVE-2026-107494, CVE-2026-124709
 RUN apk upgrade --no-cache \
-    && apk add --no-cache --upgrade 'libxml2>=2.13.9-r3' \
+    && apk add --no-cache --upgrade \
+        'libxml2>=2.13.9-r3' \
+        'busybox>=1.37.0-r32' \
+        'busybox-binsh>=1.37.0-r32' \
+        'ssl_client>=1.37.0-r32' \
+        'libssl3>=3.5.10-r0' \
+        'libcrypto3>=3.5.10-r0' \
     && sed -i '1i load_module modules/ngx_http_js_module.so;' /etc/nginx/nginx.conf
 USER 101
 ENV API_UPSTREAM=http://backend:8080 \
