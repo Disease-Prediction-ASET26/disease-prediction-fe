@@ -13,7 +13,10 @@ import { EmergencyNote, PageHeader } from '../../components/ui/Layout';
 import { reportStatusLabel } from '../../domain/history';
 import type { Profile } from '../../domain/profile';
 import { PATHS } from '../paths';
-import { AdminDashboard, DoctorDashboard } from './workspaces';
+import { isDeactivated } from '../../domain/profile';
+import { AccountDeactivatedView } from '../guards/AccountDeactivatedView';
+import { AdminDashboard } from './admin/AdminOverviewPage';
+import { DoctorDashboard } from './workspaces';
 
 /**
  * `/` — the public landing page before sign-in, and the overview of the user's workspace after it
@@ -24,6 +27,7 @@ export function HomePage() {
   const { status: profileStatus, profile } = useProfile();
 
   if (status === 'authenticated' && profileStatus === 'ready' && profile) {
+    if (isDeactivated(profile)) return <AccountDeactivatedView />;
     if (profile.role === 'DOCTOR') return <DoctorDashboard profile={profile} />;
     if (profile.role === 'ADMIN') return <AdminDashboard />;
     return <PatientDashboard profile={profile} />;

@@ -1,4 +1,4 @@
-import type { CreateProfileRequest, Profile } from '../domain/profile';
+import type { AcceptInvitationRequest, CreateProfileRequest, Profile } from '../domain/profile';
 import { isProfile } from '../domain/profile';
 import { NetworkError } from './errors';
 import { resolveApiBaseUrl } from './HttpAssessmentApiClient';
@@ -7,6 +7,7 @@ import type { ProfileApiClient } from './ProfileApiClient';
 
 export const PROFILE_PATH = '/api/me';
 export const CONSENTS_PATH = '/api/me/consents';
+export const INVITATION_PATH = '/api/me/invitation';
 
 /** Adapter: `ProfileApiClient` over `fetch` (normally the authorized fetch). */
 export class HttpProfileApiClient implements ProfileApiClient {
@@ -39,6 +40,14 @@ export class HttpProfileApiClient implements ProfileApiClient {
     const response = await this.send(CONSENTS_PATH, {
       method: 'POST',
       body: JSON.stringify({ granted }),
+    });
+    return this.readProfile(response);
+  }
+
+  async acceptInvitation(request: AcceptInvitationRequest): Promise<Profile> {
+    const response = await this.send(INVITATION_PATH, {
+      method: 'POST',
+      body: JSON.stringify(request),
     });
     return this.readProfile(response);
   }

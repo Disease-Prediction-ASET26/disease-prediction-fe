@@ -15,6 +15,24 @@ const MESSAGES: Record<string, string> = {
   'invalid-profile': 'Please check the details you entered.',
   'identity-unavailable': 'Sign-in could not be confirmed right now. Please try again shortly.',
   unauthorized: 'Your session has ended. Please sign in again.',
+  // MDD Iteration 12c: deactivated accounts, invitations and the admin console.
+  'account-deactivated': 'Your account has been deactivated. Contact an administrator.',
+  'invitation-invalid':
+    'This invitation link is not valid any more. Ask an administrator for a new one.',
+  'invitation-email-mismatch': 'Sign in with the email address the invitation was sent to.',
+  'license-number-taken': 'Another doctor account already uses this licence number.',
+  'account-exists': 'An account already exists for this email address.',
+  'invitation-exists': 'This email address already has a pending invitation. Resend it instead.',
+  'invalid-invitation': 'Please check the invitation details.',
+  'invitation-not-found': 'This invitation no longer exists. Reload the page.',
+  'invitation-not-pending': 'This invitation was already accepted or revoked. Reload the page.',
+  'user-not-found': 'This account no longer exists. Reload the page.',
+  'self-deactivation': 'You cannot deactivate your own account. Ask another administrator.',
+  'last-admin': 'The last active administrator cannot be deactivated.',
+  'account-status-unchanged': 'The account already has this status. Reload the page.',
+  'invalid-deactivation': 'Enter a reason of up to 500 characters.',
+  'not-a-doctor': 'This account is not a doctor.',
+  'doctor-not-verified': 'Your doctor account is waiting for verification by an administrator.',
 };
 
 const FALLBACK = 'Something went wrong. Please try again.';

@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   Stethoscope,
   UserRound,
+  Mail,
   UsersRound,
   X,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ const icons = {
   calendar: CalendarDays,
   user: UserRound,
   users: UsersRound,
+  mail: Mail,
   shield: ShieldCheck,
   brain: Brain,
   audit: ClipboardList,

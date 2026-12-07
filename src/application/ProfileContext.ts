@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { CreateProfileRequest, Profile } from '../domain/profile';
+import type { AcceptInvitationRequest, CreateProfileRequest, Profile } from '../domain/profile';
 
 /**
  * - `none`: nobody is signed in.
@@ -19,6 +19,8 @@ export interface ProfileState {
   /** Rejects with the API error so the form can show it. */
   createProfile: (request: CreateProfileRequest) => Promise<Profile>;
   recordConsent: (granted: boolean) => Promise<Profile>;
+  /** MDD Iteration 12c: rejects with the API error so the form can show it. */
+  acceptInvitation: (request: AcceptInvitationRequest) => Promise<Profile>;
 }
 
 export const ProfileContext = createContext<ProfileState | null>(null);

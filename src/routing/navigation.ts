@@ -29,6 +29,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
   ],
   ADMIN: [
     { to: PATHS.home, label: 'Overview', icon: 'home' },
+    { to: PATHS.adminInvitations, label: 'Invitations', icon: 'mail' },
     { to: PATHS.adminDoctors, label: 'Doctors', icon: 'doctor' },
     { to: PATHS.adminUsers, label: 'Users', icon: 'users' },
     { to: PATHS.adminModel, label: 'AI model', icon: 'brain' },

@@ -8,6 +8,7 @@ import {
   receivedProfileRequests,
   receivedRequests,
 } from './mocks/handlers';
+import { resetAdminBackend } from './mocks/adminHandlers';
 import { server } from './mocks/server';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -21,6 +22,8 @@ afterEach(() => {
   backend.profile = { ...patientProfile };
   backend.assessments = [...storedAssessments];
   backend.details = [storedAssessmentDetail];
+  resetAdminBackend();
+  window.sessionStorage.clear();
 });
 
 afterAll(() => server.close());
