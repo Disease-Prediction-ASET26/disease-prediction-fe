@@ -23,7 +23,7 @@
   "dependencies": {
     "@radix-ui/themes": "^3.3.0",
     "@teamhanko/hanko-elements": "3.1.0",
-    "lucide-react": "^1.78.0",
+    "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5"
