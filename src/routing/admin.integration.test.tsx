@@ -12,6 +12,7 @@ import {
 import { patientProfile, problem } from '../test/mocks/fixtures';
 import { backend } from '../test/mocks/handlers';
 import { server } from '../test/mocks/server';
+import { FakeAuthClient } from '../test/FakeAuthClient';
 import { renderApp } from '../test/renderRouter';
 import { PATHS } from './paths';
 
@@ -309,6 +310,51 @@ describe('invitation link (integration)', () => {
       licenseNumber: 'LIC-77',
     });
     expect(readPendingInvitation()).toBeNull();
+  });
+
+  it('the sign-in page tells an invitee which email to use and to create an account', async () => {
+    renderApp({
+      entries: [`/invite/${VALID_INVITATION_TOKEN}`],
+      auth: new FakeAuthClient(false),
+      authStatus: 'anonymous',
+      profile: null,
+    });
+
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent('You are invited as doctor.');
+    expect(note).toHaveTextContent('dr.invited@example.com');
+    expect(note).toHaveTextContent('Create account');
+    expect(document.querySelector('hanko-auth')).toHaveAttribute(
+      'prefilled-email',
+      'dr.invited@example.com',
+    );
+  });
+
+  it('an invited administrator is not asked for a licence number', async () => {
+    adminBackend.invitationRole = 'ADMIN';
+    backend.profile = null;
+    savePendingInvitation(VALID_INVITATION_TOKEN);
+    renderApp({ entries: [PATHS.inviteAccept], authStatus: 'authenticated' });
+
+    expect(
+      await screen.findByText('You were invited to join Pocket Doc as administrator.'),
+    ).toBeVisible();
+    expect(screen.queryByLabelText('Licence number')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Accept invitation' }));
+
+    expect(await screen.findByRole('heading', { name: 'System overview' })).toBeVisible();
+  });
+
+  it('an invited doctor must give a licence number', async () => {
+    backend.profile = null;
+    savePendingInvitation(VALID_INVITATION_TOKEN);
+    renderApp({ entries: [PATHS.inviteAccept], authStatus: 'authenticated' });
+
+    expect(await screen.findByText('You were invited to join Pocket Doc as doctor.')).toBeVisible();
+    const accept = screen.getByRole('button', { name: 'Accept invitation' });
+    expect(accept).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('Licence number'), 'LIC-9');
+    expect(accept).toBeEnabled();
   });
 
   it('an invitee is sent from patient onboarding to the invitation', async () => {

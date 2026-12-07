@@ -1,4 +1,9 @@
-import type { AcceptInvitationRequest, CreateProfileRequest, Profile } from '../domain/profile';
+import type {
+  AcceptInvitationRequest,
+  CreateProfileRequest,
+  InvitationPreview,
+  Profile,
+} from '../domain/profile';
 
 /**
  * Port for the signed-in user's profile and consent (`/api/me`). Implementations reject with
@@ -12,4 +17,6 @@ export interface ProfileApiClient {
   recordConsent(granted: boolean): Promise<Profile>;
   /** MDD Iteration 12c: creates a doctor or administrator profile from an invitation. */
   acceptInvitation(request: AcceptInvitationRequest): Promise<Profile>;
+  /** MDD Iteration 12c: role and email of a usable invitation; works without a session. */
+  lookupInvitation(token: string): Promise<InvitationPreview>;
 }

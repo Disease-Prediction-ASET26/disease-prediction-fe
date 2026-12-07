@@ -309,6 +309,20 @@ export const adminHandlers = [
     await record(request);
     return json(adminBackend.overview);
   }),
+  // Public, like the backend: no session needed.
+  http.post('*/api/invitations/lookup', async ({ request }) => {
+    await record(request);
+    const { token } = (await request.json()) as { token?: string };
+    if (token !== VALID_INVITATION_TOKEN) return fail(400, 'invitation-invalid');
+    return json({
+      role: adminBackend.invitationRole,
+      email:
+        adminBackend.invitationRole === 'DOCTOR'
+          ? 'dr.invited@example.com'
+          : 'new.admin@example.com',
+      expiresAt: '2026-12-14T09:00:00Z',
+    });
+  }),
   http.post('*/api/me/invitation', async ({ request }) => {
     if (request.headers.get('Authorization') !== `Bearer ${TEST_TOKEN}`) {
       return fail(401, 'unauthorized');

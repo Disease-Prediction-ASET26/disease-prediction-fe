@@ -34,6 +34,25 @@ export interface AcceptInvitationRequest {
   licenseNumber?: string;
 }
 
+/** MDD Iteration 12c: what an invitation link is for, before signing in. */
+export interface InvitationPreview {
+  role: Role;
+  /** The address the invitee must sign in with. */
+  email: string;
+  expiresAt: string;
+}
+
+export function isInvitationPreview(value: unknown): value is InvitationPreview {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.role === 'string' &&
+    (ROLES as readonly string[]).includes(candidate.role) &&
+    typeof candidate.email === 'string' &&
+    typeof candidate.expiresAt === 'string'
+  );
+}
+
 /** First-login onboarding. The backend refuses it without consent. */
 export interface CreateProfileRequest {
   fullName: string;

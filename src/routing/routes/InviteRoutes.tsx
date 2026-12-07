@@ -1,8 +1,10 @@
 import type { FormEvent } from 'react';
-import { useEffect, useId, useState } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ApiProblemError } from '../../api/errors';
 import { useProfile } from '../../application/ProfileContext';
+import { useInvitationPreview } from '../../application/useInvitationPreview';
+import { ROLE_LABELS } from '../navigation';
 import {
   clearPendingInvitation,
   isInvitationToken,
@@ -22,7 +24,9 @@ import { PATHS } from '../paths';
 export function InviteLinkRoute() {
   const { token } = useParams();
   const valid = isInvitationToken(token);
-  useEffect(() => {
+  // A layout effect runs before `<Navigate>`'s effect, so the token is stored before the
+  // sign-in page reads it.
+  useLayoutEffect(() => {
     if (valid) savePendingInvitation(token);
   }, [token, valid]);
   if (!valid) {
@@ -43,8 +47,8 @@ const PROBLEMS_THAT_END_THE_INVITATION = new Set(['invitation-invalid', 'account
 /**
  * `/invite/accept` — inside `RequireAuth`, outside `RequireProfile`: the invitee has a Hanko
  * session but no profile yet. `POST /api/me/invitation` creates a doctor or administrator profile.
- * The role comes from the invitation, so the licence number is asked of everyone and required by
- * the backend for doctors only.
+ * The role comes from `POST /api/invitations/lookup`; only doctors are asked for a licence
+ * number. If the lookup fails, the field is shown and the backend decides.
  */
 export function AcceptInvitationRoute() {
   const { status, profile, acceptInvitation } = useProfile();
@@ -55,6 +59,9 @@ export function AcceptInvitationRoute() {
   const [licenseNumber, setLicenseNumber] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { state: preview } = useInvitationPreview(token);
+  const invitedRole = preview.status === 'success' ? (preview.data?.role ?? null) : null;
+  const isDoctor = invitedRole !== 'ADMIN';
 
   if (status === 'none' || status === 'loading') return <LoadingView />;
   if (status === 'error') return <ProfileLoadError />;
@@ -118,9 +125,15 @@ export function AcceptInvitationRoute() {
     <main className="narrow-page onboarding-page">
       <h1>Accept your invitation</h1>
       <p className="lede">
-        You were invited to join Pocket Doc as a doctor or an administrator. Patients do not need an
-        invitation.
+        {invitedRole
+          ? `You were invited to join Pocket Doc as ${ROLE_LABELS[invitedRole].toLowerCase()}.`
+          : 'You were invited to join Pocket Doc as a doctor or an administrator.'}
       </p>
+      {preview.status === 'error' && (
+        <div className="message message-error" role="alert">
+          <p>{preview.message}</p>
+        </div>
+      )}
       <form
         className="form-card"
         onSubmit={(event) => void handleSubmit(event)}
@@ -143,25 +156,30 @@ export function AcceptInvitationRoute() {
             Leave empty to keep the name the administrator entered.
           </p>
         </div>
-        <div className="field">
-          <label htmlFor={`${id}-license`}>Licence number</label>
-          <input
-            id={`${id}-license`}
-            type="text"
-            autoComplete="off"
-            maxLength={64}
-            value={licenseNumber}
-            disabled={submitting}
-            aria-describedby={`${id}-license-hint`}
-            onChange={(event) => setLicenseNumber(event.target.value)}
-          />
-          <p id={`${id}-license-hint`} className="field-hint">
-            Required for doctors. An administrator checks it before patient reports reach you.
-            Administrators can leave it empty.
-          </p>
-        </div>
+        {isDoctor && (
+          <div className="field">
+            <label htmlFor={`${id}-license`}>Licence number</label>
+            <input
+              id={`${id}-license`}
+              type="text"
+              autoComplete="off"
+              maxLength={64}
+              required
+              value={licenseNumber}
+              disabled={submitting}
+              aria-describedby={`${id}-license-hint`}
+              onChange={(event) => setLicenseNumber(event.target.value)}
+            />
+            <p id={`${id}-license-hint`} className="field-hint">
+              An administrator checks it before patient reports reach you.
+            </p>
+          </div>
+        )}
         <div className="form-actions">
-          <button type="submit" disabled={submitting}>
+          <button
+            type="submit"
+            disabled={submitting || (invitedRole === 'DOCTOR' && licenseNumber.trim() === '')}
+          >
             {submitting ? 'Accepting…' : 'Accept invitation'}
           </button>
         </div>
