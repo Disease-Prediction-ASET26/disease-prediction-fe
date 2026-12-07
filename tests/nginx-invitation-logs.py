@@ -36,21 +36,38 @@ try:
 
     requests = [
         "/invite/test-token-normal?query=test-query-secret",
+        "/INVITE/test-token-uppercase",
+        "/inVite/test-token-mixedcase",
         "/%69nvite/test-token-encoded",
         "/invite/test-token-missing.css",
         "/?query=test-query-secret",
     ]
     for target in requests:
         connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-        connection.request("GET", target, headers={"Referer": "https://example.test/invite/test-referer-secret"})
+        connection.request(
+            "GET",
+            target,
+            headers={"Referer": "https://example.test/invite/test-referer-secret"},
+        )
         response = connection.getresponse()
         response.read()
         if response.status not in (200, 404):
             raise RuntimeError(f"Unexpected HTTP status: {response.status}")
         connection.close()
 
-    logs = subprocess.check_output(["docker", "logs", container], stderr=subprocess.STDOUT, text=True)
-    for marker in ("test-token-normal", "test-token-encoded", "test-token-missing", "test-query-secret", "test-referer-secret"):
+    logs = subprocess.check_output(
+        ["docker", "logs", container], stderr=subprocess.STDOUT, text=True
+    )
+    sensitive_markers = (
+        "test-token-normal",
+        "test-token-uppercase",
+        "test-token-mixedcase",
+        "test-token-encoded",
+        "test-token-missing",
+        "test-query-secret",
+        "test-referer-secret",
+    )
+    for marker in sensitive_markers:
         if marker in logs:
             raise RuntimeError("Sensitive request data appeared in container logs")
     if '/invite/[redacted]' not in logs or '"GET /index.html HTTP/1.1"' not in logs:
