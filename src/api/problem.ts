@@ -20,6 +20,8 @@ const MESSAGES: Record<string, string> = {
   'invitation-invalid':
     'This invitation link is not valid any more. Ask an administrator for a new one.',
   'invitation-email-mismatch': 'Sign in with the email address the invitation was sent to.',
+  'invitation-pending':
+    'You have been invited as a doctor or an administrator. Open the link in your invitation email to accept it.',
   'license-number-taken': 'Another doctor account already uses this licence number.',
   'account-exists': 'An account already exists for this email address.',
   'invitation-exists': 'This email address already has a pending invitation. Resend it instead.',
