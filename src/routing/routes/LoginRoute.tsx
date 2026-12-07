@@ -53,14 +53,20 @@ export function LoginRoute() {
             {invited && (
               <div className="message" role="note">
                 <p>
-                  You are invited as {ROLE_LABELS[invited.role].toLowerCase()}. Sign in with{' '}
-                  <strong>{invited.email}</strong>. New to Pocket Doc? Choose{' '}
-                  <strong>Create account</strong> and use this address; a code to confirm it arrives
-                  by email.
+                  You are invited as {ROLE_LABELS[invited.role].toLowerCase()}. Create your account
+                  with <strong>{invited.email}</strong>; a code to confirm it arrives by email.
+                  Already have an account with this address? Choose <strong>Sign in</strong>{' '}
+                  instead.
                 </p>
               </div>
             )}
-            <hanko-auth prefilled-email={invited?.email} />
+            {/* Most invitees are new to Pocket Doc, so start with registration; a login form would
+                answer an unknown email with "not recognized". */}
+            <hanko-auth
+              key={invited ? 'registration' : 'login'}
+              prefilled-email={invited?.email}
+              mode={invited ? 'registration' : undefined}
+            />
           </>
         )}
       </section>

@@ -323,11 +323,10 @@ describe('invitation link (integration)', () => {
     const note = await screen.findByRole('note');
     expect(note).toHaveTextContent('You are invited as doctor.');
     expect(note).toHaveTextContent('dr.invited@example.com');
-    expect(note).toHaveTextContent('Create account');
-    expect(document.querySelector('hanko-auth')).toHaveAttribute(
-      'prefilled-email',
-      'dr.invited@example.com',
-    );
+    expect(note).toHaveTextContent('Create your account');
+    const auth = document.querySelector('hanko-auth');
+    expect(auth).toHaveAttribute('prefilled-email', 'dr.invited@example.com');
+    expect(auth).toHaveAttribute('mode', 'registration');
   });
 
   it('an invited administrator is not asked for a licence number', async () => {
