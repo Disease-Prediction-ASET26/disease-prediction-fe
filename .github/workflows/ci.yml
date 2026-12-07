@@ -58,7 +58,7 @@ jobs:
               "unit_test": ["src/**", "tests/**", "package.json", "package-lock.json", "vitest.config.*", "vite.config.*"],
               "integration_test": ["src/**", "tests/**", "package.json", "package-lock.json", "vitest.config.*", "vite.config.*"],
               "owasp": ["package.json", "package-lock.json"],
-              "containerize": ["Dockerfile*", "src/**", "public/**", "index.html", "package.json", "package-lock.json", ".nvmrc", "vite.config.*", "tsconfig*.json"]
+              "containerize": ["Dockerfile*", "nginx/**", "src/**", "public/**", "index.html", "package.json", "package-lock.json", ".nvmrc", "vite.config.*", "tsconfig*.json"]
             },
             "exclude": {
               "containerize": ["src/*.test.*", "src/*.spec.*", "src/**/*.test.*", "src/**/*.spec.*", "src/test/**"]
