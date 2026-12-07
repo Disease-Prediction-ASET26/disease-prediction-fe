@@ -2,12 +2,23 @@ js_engine qjs;
 js_import csp_nonce from /etc/nginx/csp_nonce.js;
 js_set $csp_nonce csp_nonce.generate;
 
+# Log the normalized path without query strings or Referer. Invitation links
+# contain a single-use token in the path, including on failed requests.
+map $uri $safe_log_uri {
+    ~^/invite/ /invite/[redacted];
+    default $uri;
+}
+log_format app '$remote_addr - $remote_user [$time_local] '
+               '"$request_method $safe_log_uri $server_protocol" '
+               '$status $body_bytes_sent "$http_user_agent"';
+
 server {
     listen 8080;
     server_name _;
     root /usr/share/nginx/html;
     index index.html;
     server_tokens off;
+    access_log /var/log/nginx/access.log app;
 
     # Never serve an app document if secure nonce generation fails.
     if ($csp_nonce = "") { return 503; }

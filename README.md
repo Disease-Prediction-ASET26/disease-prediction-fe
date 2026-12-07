@@ -139,6 +139,16 @@ rebuild.
 `/api` proxy. Do not put secrets in `VITE_` values: they are in the browser
 bundle.
 
+Nginx access logs omit query strings and Referer headers. They redact invitation
+paths; single-page app routes can appear as `/index.html` after internal routing.
+Check upstream proxies and any external log systems separately for token exposure.
+To check a locally built dev image, run from the frontend repository root:
+
+```bash
+docker build -f Dockerfile.dev -t pocket-doc-invitation-log-test .
+python3 tests/nginx-invitation-logs.py
+```
+
 The development Nginx image enforces a Content Security Policy (CSP). The production image
 defaults to report-only. To change the mode, set `CSP_HEADER_NAME` at runtime to either
 `Content-Security-Policy` or `Content-Security-Policy-Report-Only` and restart the container.
