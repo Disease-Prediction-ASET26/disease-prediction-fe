@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useProfileApiClient } from '../api/ProfileApiContext';
 import { ApiProblemError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
-import type { CreateProfileRequest, Profile } from '../domain/profile';
+import type { AcceptInvitationRequest, CreateProfileRequest, Profile } from '../domain/profile';
 import type { ProfileState, ProfileStatus } from './ProfileContext';
 import { ProfileContext } from './ProfileContext';
 
@@ -98,6 +98,17 @@ export function ProfileProvider({ initialProfile, children }: ProfileProviderPro
     [client],
   );
 
+  const acceptInvitation = useCallback(
+    async (request: AcceptInvitationRequest) => {
+      const created = await client.acceptInvitation(request);
+      latestLoad.current += 1;
+      setProfile(created);
+      setStatus('ready');
+      return created;
+    },
+    [client],
+  );
+
   const value = useMemo<ProfileState>(
     () => ({
       status,
@@ -107,8 +118,18 @@ export function ProfileProvider({ initialProfile, children }: ProfileProviderPro
       reload: load,
       createProfile,
       recordConsent,
+      acceptInvitation,
     }),
-    [status, profile, errorMessage, errorCode, load, createProfile, recordConsent],
+    [
+      status,
+      profile,
+      errorMessage,
+      errorCode,
+      load,
+      createProfile,
+      recordConsent,
+      acceptInvitation,
+    ],
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

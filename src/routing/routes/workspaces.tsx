@@ -7,7 +7,7 @@ import { initialsOf } from '../navigation';
 
 /**
  * Pages of the Pocket Doc design that have no backend API yet: appointments, the doctor portal and
- * the administrator console (roadmap Iteration 12). Each shows its place in the app and an honest
+ * the AI model page of the administrator console (roadmap Iteration 12). Each shows its place in the app and an honest
  * empty state instead of sample data, so nothing on screen can be mistaken for real records.
  */
 interface UpcomingPageProps {
@@ -44,6 +44,23 @@ export function AppointmentsRoute() {
 }
 
 export function DoctorDashboard({ profile }: { profile: Profile }) {
+  if (profile.doctorVerified === false) {
+    return (
+      <main>
+        <PageHeader
+          title={`Welcome, ${profile.fullName}`}
+          description="Your doctor account is set up."
+        />
+        <section className="panel" aria-label="Verification">
+          <EmptyState
+            icon="clock"
+            title="Waiting for verification"
+            body="An administrator checks your licence number. Patient reports reach you once your account is verified."
+          />
+        </section>
+      </main>
+    );
+  }
   return (
     <main>
       <PageHeader
@@ -108,53 +125,13 @@ export function DoctorProfileRoute() {
           </div>
         </div>
         <p className="profile-note">
-          <Icon name="info" size={16} /> Specialty, license number and verification are not stored
-          yet. They will be added with the doctor portal.
+          <Icon name={profile.doctorVerified ? 'check' : 'clock'} size={16} />{' '}
+          {profile.doctorVerified
+            ? 'Your licence is verified, so patient reports can reach you.'
+            : 'An administrator has not verified your licence yet. Patient reports reach you once it is verified.'}
         </p>
       </section>
     </main>
-  );
-}
-
-export function AdminDashboard() {
-  return (
-    <main>
-      <PageHeader
-        title="System overview"
-        description="Manage access, doctor verification and clinical AI governance."
-      />
-      <section className="panel" aria-label="System overview">
-        <EmptyState
-          icon="shield"
-          title="The administrator console is not available yet"
-          body={`${NOT_YET} Doctor verification, user management and the access audit will appear here.`}
-        />
-      </section>
-    </main>
-  );
-}
-
-export function AdminDoctorsRoute() {
-  return (
-    <UpcomingPage
-      title="Doctors"
-      description="Invite doctors and verify professional credentials before access is granted."
-      icon="doctor"
-      emptyTitle="Doctor verification is not available yet"
-      emptyBody={`${NOT_YET} Invited doctors and the verification queue will appear here.`}
-    />
-  );
-}
-
-export function AdminUsersRoute() {
-  return (
-    <UpcomingPage
-      title="Users"
-      description="Manage account access and roles without exposing health information."
-      icon="users"
-      emptyTitle="User management is not available yet"
-      emptyBody={`${NOT_YET} Accounts and their roles will appear here.`}
-    />
   );
 }
 
@@ -166,18 +143,6 @@ export function AdminModelRoute() {
       icon="brain"
       emptyTitle="Model details are not available yet"
       emptyBody={`${NOT_YET} The prediction service does not expose its model version and status to the backend yet.`}
-    />
-  );
-}
-
-export function AdminAuditRoute() {
-  return (
-    <UpcomingPage
-      title="Access audit"
-      description="Pseudonymous access events, with no names or symptom details."
-      icon="audit"
-      emptyTitle="The access audit is not available yet"
-      emptyBody={`${NOT_YET} Who may read the audit log still needs to be approved.`}
     />
   );
 }

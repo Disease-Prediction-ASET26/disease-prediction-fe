@@ -187,6 +187,7 @@ describe('app shell and workspaces (integration)', () => {
 
       expect(navLinks()).toEqual([
         'Overview',
+        'Invitations',
         'Doctors',
         'Users',
         'AI model',

@@ -18,10 +18,14 @@ export const PATHS = {
   doctorAssessments: '/doctor/assessments',
   doctorSchedule: '/doctor/schedule',
   doctorProfile: '/doctor/profile',
+  adminInvitations: '/admin/invitations',
   adminDoctors: '/admin/doctors',
   adminUsers: '/admin/users',
   adminModel: '/admin/model',
   adminAudit: '/admin/audit',
+  // MDD Iteration 12c: the link in an invitation email, and the page that accepts it.
+  invite: '/invite/:token',
+  inviteAccept: '/invite/accept',
 } as const;
 
 /** The URL of one stored assessment (`PATHS.reportDetail` with its id). */

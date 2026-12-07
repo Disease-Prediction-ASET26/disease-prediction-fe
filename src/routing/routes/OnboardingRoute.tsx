@@ -2,9 +2,10 @@ import type { FormEvent } from 'react';
 import { useId, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useProfile } from '../../application/ProfileContext';
+import { readPendingInvitation } from '../../application/pendingInvitation';
 import { LoadingView } from '../guards/LoadingView';
 import { ProfileLoadError } from '../guards/ProfileLoadError';
-import { readRedirectTarget } from '../paths';
+import { PATHS, readRedirectTarget } from '../paths';
 
 /** Yesterday as `YYYY-MM-DD` (local time): the latest allowed date of birth. */
 function latestBirthDate(today: Date = new Date()): string {
@@ -33,6 +34,9 @@ export function OnboardingRoute() {
   }
   if (status === 'none' || status === 'loading') return <LoadingView />;
   if (status === 'error') return <ProfileLoadError />;
+  // MDD Iteration 12c: someone who opened an invitation link accepts it instead of onboarding as
+  // a patient.
+  if (readPendingInvitation()) return <Navigate to={PATHS.inviteAccept} replace />;
 
   const canSubmit = fullName.trim().length > 0 && consent && !submitting;
 

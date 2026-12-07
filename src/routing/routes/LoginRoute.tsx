@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { LoadingView } from '../guards/LoadingView';
+import { readPendingInvitation } from '../../application/pendingInvitation';
+import { useInvitationPreview } from '../../application/useInvitationPreview';
+import { ROLE_LABELS } from '../navigation';
 import { readRedirectTarget } from '../paths';
 
 /**
@@ -12,6 +15,9 @@ export function LoginRoute() {
   const { status, client } = useAuth();
   const location = useLocation();
   const [elementsFailed, setElementsFailed] = useState(false);
+  const [invitationToken] = useState(readPendingInvitation);
+  const { state: invitation } = useInvitationPreview(invitationToken);
+  const invited = invitation.status === 'success' ? invitation.data : null;
 
   useEffect(() => {
     let active = true;
@@ -43,7 +49,25 @@ export function LoginRoute() {
             <p>Sign-in is unavailable right now. Please try again later.</p>
           </div>
         ) : (
-          <hanko-auth />
+          <>
+            {invited && (
+              <div className="message" role="note">
+                <p>
+                  You are invited as {ROLE_LABELS[invited.role].toLowerCase()}. Create your account
+                  with <strong>{invited.email}</strong>; a code to confirm it arrives by email.
+                  Already have an account with this address? Choose <strong>Sign in</strong>{' '}
+                  instead.
+                </p>
+              </div>
+            )}
+            {/* Most invitees are new to Pocket Doc, so start with registration; a login form would
+                answer an unknown email with "not recognized". */}
+            <hanko-auth
+              key={invited ? 'registration' : 'login'}
+              prefilled-email={invited?.email}
+              mode={invited ? 'registration' : undefined}
+            />
+          </>
         )}
       </section>
     </main>
