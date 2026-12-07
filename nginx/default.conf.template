@@ -5,7 +5,7 @@ js_set $csp_nonce csp_nonce.generate;
 # Log the normalized path without query strings or Referer. Invitation links
 # contain a single-use token in the path, including on failed requests.
 map $uri $safe_log_uri {
-    ~^/invite/ /invite/[redacted];
+    ~*^/invite/ /invite/[redacted];
     default $uri;
 }
 log_format app '$remote_addr - $remote_user [$time_local] '
