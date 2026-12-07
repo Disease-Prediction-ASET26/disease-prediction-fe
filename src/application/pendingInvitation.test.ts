@@ -5,7 +5,8 @@ import {
   savePendingInvitation,
 } from './pendingInvitation';
 
-const TOKEN = 'dGhpcy1pcy1hLXRlc3QtdG9rZW4tb2YtNDMtY2hhcnM';
+/** A fake invitation token: the shape of the backend's tokens, obviously not a secret. */
+const TOKEN = 'test-invitation-'.padEnd(43, '0');
 
 describe('pending invitation (MDD Iteration 12c)', () => {
   afterEach(() => window.sessionStorage.clear());

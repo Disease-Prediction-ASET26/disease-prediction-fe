@@ -17,7 +17,8 @@ import { backend } from './handlers';
  */
 
 export const ADMIN_ID = '00000000-0000-4000-8000-0000000000a1';
-export const VALID_INVITATION_TOKEN = 'dGhpcy1pcy1hLXRlc3QtdG9rZW4tb2YtNDMtY2hhcnM';
+/** A fake invitation token: the shape of the backend's tokens, obviously not a secret. */
+export const VALID_INVITATION_TOKEN = 'test-invitation-'.padEnd(43, '0');
 
 export const sampleInvitations: Invitation[] = [
   {
