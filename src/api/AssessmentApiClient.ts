@@ -1,5 +1,5 @@
 import type { AssessmentRequest, AssessmentResponse, FollowUpRequest } from '../domain/assessment';
-import type { AssessmentDetail, AssessmentSummary } from '../domain/history';
+import type { AssessmentDetail, AssessmentSummary, ReportSummary } from '../domain/history';
 
 /**
  * Port for submitting assessments — the frontend counterpart of the backend's `PredictionClient`
@@ -29,4 +29,6 @@ export interface AssessmentApiClient {
    * `ApiProblemError` (401/403) or `NetworkError`.
    */
   getAssessment(assessmentId: string): Promise<AssessmentDetail>;
+
+  sendReport(assessmentId: string): Promise<ReportSummary>;
 }

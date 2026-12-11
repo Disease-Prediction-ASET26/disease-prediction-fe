@@ -16,6 +16,7 @@ export const PATHS = {
   reportDetail: '/reports/:assessmentId',
   appointments: '/appointments',
   doctorAssessments: '/doctor/assessments',
+  doctorAssessmentDetail: '/doctor/assessments/:reportId',
   doctorSchedule: '/doctor/schedule',
   doctorProfile: '/doctor/profile',
   adminInvitations: '/admin/invitations',
@@ -31,6 +32,10 @@ export const PATHS = {
 /** The URL of one stored assessment (`PATHS.reportDetail` with its id). */
 export function reportPath(assessmentId: string): string {
   return `${PATHS.reports}/${encodeURIComponent(assessmentId)}`;
+}
+
+export function doctorReportPath(reportId: string): string {
+  return `${PATHS.doctorAssessments}/${encodeURIComponent(reportId)}`;
 }
 
 /** `location.state` set by the guards, so login and onboarding can return to the original page. */

@@ -4,8 +4,10 @@ import { Theme } from '@radix-ui/themes';
 import { AdminApiContext } from './api/AdminApiContext';
 import { AssessmentApiContext } from './api/AssessmentApiContext';
 import { createAuthorizedFetch } from './api/authorizedFetch';
+import { DoctorApiContext } from './api/DoctorApiContext';
 import { HttpAdminApiClient } from './api/HttpAdminApiClient';
 import { HttpAssessmentApiClient, resolveApiBaseUrl } from './api/HttpAssessmentApiClient';
+import { HttpDoctorApiClient } from './api/HttpDoctorApiClient';
 import { HttpProfileApiClient } from './api/HttpProfileApiClient';
 import { ProfileApiContext } from './api/ProfileApiContext';
 import { ProfileProvider } from './application/ProfileProvider';
@@ -45,12 +47,15 @@ function ApiClientsProvider({
       assessment: new HttpAssessmentApiClient(baseUrl, authorizedFetch),
       profile: new HttpProfileApiClient(authorizedFetch, baseUrl),
       admin: new HttpAdminApiClient(authorizedFetch, baseUrl),
+      doctor: new HttpDoctorApiClient(authorizedFetch, baseUrl),
     };
   }, [client, handleUnauthorized, fetchFn]);
   return (
     <AssessmentApiContext.Provider value={clients.assessment}>
       <ProfileApiContext.Provider value={clients.profile}>
-        <AdminApiContext.Provider value={clients.admin}>{children}</AdminApiContext.Provider>
+        <AdminApiContext.Provider value={clients.admin}>
+          <DoctorApiContext.Provider value={clients.doctor}>{children}</DoctorApiContext.Provider>
+        </AdminApiContext.Provider>
       </ProfileApiContext.Provider>
     </AssessmentApiContext.Provider>
   );

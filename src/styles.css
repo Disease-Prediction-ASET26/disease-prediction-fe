@@ -1419,6 +1419,11 @@ fieldset {
   font-style: italic;
 }
 
+.clinical-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .report-meta {
   margin: 14px 0 0;
   display: flex;
