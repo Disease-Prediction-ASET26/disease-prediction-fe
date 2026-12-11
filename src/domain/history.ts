@@ -11,7 +11,7 @@ export const ASSESSMENT_STATUSES = ['IN_PROGRESS', 'COMPLETED'] as const;
 export type AssessmentStatus = (typeof ASSESSMENT_STATUSES)[number];
 
 export const REPORT_STATUSES = ['DRAFT', 'SENT', 'OPENED', 'REVIEWED'] as const;
-/** Status of the report for a specialist. Stays DRAFT until reports can be sent to a doctor. */
+/** Status of the report for a specialist. */
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
 /** Mirrors `AssessmentSummary` — one row of the patient's list. */
@@ -33,6 +33,9 @@ export interface ReportSummary {
   status: ReportStatus;
   createdAt: string;
   sentAt?: string | null;
+  doctorSpecialty?: string | null;
+  reviewedAt?: string | null;
+  clinicalNotes?: string | null;
 }
 
 /** Mirrors `AssessmentDetail` — one stored assessment with its input, result and report. */
@@ -80,7 +83,6 @@ export function isAssessmentSummary(value: unknown): value is AssessmentSummary 
 export function isAssessmentDetail(value: unknown): value is AssessmentDetail {
   if (typeof value !== 'object' || value === null) return false;
   const c = value as Record<string, unknown>;
-  const report = c.report as Record<string, unknown> | null | undefined;
   const result = c.result as Record<string, unknown> | null | undefined;
   return (
     typeof c.id === 'string' &&
@@ -89,15 +91,26 @@ export function isAssessmentDetail(value: unknown): value is AssessmentDetail {
     typeof c.updatedAt === 'string' &&
     typeof c.followUpRounds === 'number' &&
     isOptionalString(c.freeText) &&
-    typeof report === 'object' &&
-    report !== null &&
-    typeof report.id === 'string' &&
-    includes(REPORT_STATUSES, report.status) &&
+    isReportSummary(c.report) &&
     (result === undefined ||
       result === null ||
       (typeof result === 'object' &&
         typeof result.disclaimer === 'string' &&
         Array.isArray(result.predictions)))
+  );
+}
+
+export function isReportSummary(value: unknown): value is ReportSummary {
+  if (typeof value !== 'object' || value === null) return false;
+  const report = value as Record<string, unknown>;
+  return (
+    typeof report.id === 'string' &&
+    typeof report.createdAt === 'string' &&
+    includes(REPORT_STATUSES, report.status) &&
+    isOptionalString(report.sentAt) &&
+    isOptionalString(report.doctorSpecialty) &&
+    isOptionalString(report.reviewedAt) &&
+    isOptionalString(report.clinicalNotes)
   );
 }
 

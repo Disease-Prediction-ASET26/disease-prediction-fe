@@ -18,6 +18,9 @@ function fakeClient(
     getAssessment: vi.fn(async () => {
       throw new Error('not used');
     }),
+    sendReport: vi.fn(async () => {
+      throw new Error('not used');
+    }),
   };
 }
 

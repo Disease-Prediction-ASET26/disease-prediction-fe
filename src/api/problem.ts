@@ -35,6 +35,9 @@ const MESSAGES: Record<string, string> = {
   'invalid-deactivation': 'Enter a reason of up to 500 characters.',
   'not-a-doctor': 'This account is not a doctor.',
   'doctor-not-verified': 'Your doctor account is waiting for verification by an administrator.',
+  'invalid-review': 'Enter clinical notes before saving the review.',
+  'report-not-shareable': 'This assessment cannot be sent to a specialist.',
+  'specialist-unavailable': 'No matching specialist is available. You can try again later.',
 };
 
 const FALLBACK = 'Something went wrong. Please try again.';

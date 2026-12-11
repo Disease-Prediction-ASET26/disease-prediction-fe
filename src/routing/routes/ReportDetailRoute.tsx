@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useAssessmentApiClient } from '../../api/AssessmentApiContext';
+import { useProfile } from '../../application/ProfileContext';
 import { useAssessmentDetail } from '../../application/useStoredAssessments';
 import { PredictionResultView } from '../../components/PredictionResultView';
 import { UrgencyBanner } from '../../components/UrgencyBanner';
@@ -62,9 +65,32 @@ export function ReportDetailRoute() {
 }
 
 function Detail({ assessment }: { assessment: AssessmentDetail }) {
+  const client = useAssessmentApiClient();
+  const { profile } = useProfile();
+  const [report, setReport] = useState(assessment.report);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const symptoms = assessment.confirmedSymptoms ?? [];
   const result = assessment.result ?? null;
   const urgency = result?.highestUrgency ?? null;
+  const canSend =
+    assessment.status === 'COMPLETED' &&
+    report.status === 'DRAFT' &&
+    result &&
+    urgency !== 'EMERGENCY';
+
+  async function sendReport() {
+    if (sending) return;
+    setSending(true);
+    setSendError(null);
+    try {
+      setReport(await client.sendReport(assessment.id));
+    } catch (problem) {
+      setSendError(problem instanceof Error ? problem.message : 'The report could not be sent.');
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
     <>
@@ -80,8 +106,8 @@ function Detail({ assessment }: { assessment: AssessmentDetail }) {
           </>
         }
         action={
-          <Badge tone={assessment.report.status === 'REVIEWED' ? 'green' : 'blue'}>
-            Report: {reportStatusLabel(assessment.report.status)}
+          <Badge tone={report.status === 'REVIEWED' ? 'green' : 'blue'}>
+            Report: {reportStatusLabel(report.status)}
           </Badge>
         }
       />
@@ -112,6 +138,43 @@ function Detail({ assessment }: { assessment: AssessmentDetail }) {
           </p>
         )}
       </section>
+
+      {canSend && (
+        <section className="panel report-section" aria-labelledby="share-heading">
+          <h2 id="share-heading">Share with a specialist</h2>
+          <p>Send your symptoms and assessment result to a verified specialist for review.</p>
+          {profile?.consentGranted ? (
+            <button
+              type="button"
+              className="button primary"
+              disabled={sending}
+              onClick={() => void sendReport()}
+            >
+              {sending ? 'Sending…' : 'Send to specialist'}
+            </button>
+          ) : (
+            <Link to={PATHS.account}>Manage your consent in Account</Link>
+          )}
+          {sendError && (
+            <p className="message message-error" role="alert">
+              {sendError}
+            </p>
+          )}
+        </section>
+      )}
+
+      {report.doctorSpecialty || report.clinicalNotes ? (
+        <section className="panel report-section" aria-labelledby="review-heading">
+          <h2 id="review-heading">Specialist review</h2>
+          {report.doctorSpecialty && <p>{report.doctorSpecialty}</p>}
+          {report.reviewedAt && (
+            <p className="report-meta">
+              Reviewed <time dateTime={report.reviewedAt}>{formatDate(report.reviewedAt)}</time>
+            </p>
+          )}
+          {report.clinicalNotes && <p className="clinical-notes">{report.clinicalNotes}</p>}
+        </section>
+      ) : null}
 
       {urgency === 'EMERGENCY' ? null : result ? (
         <PredictionResultView result={result} />

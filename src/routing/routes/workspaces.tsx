@@ -1,12 +1,14 @@
+import { Link } from 'react-router-dom';
 import { useProfile } from '../../application/ProfileContext';
 import type { IconName } from '../../components/ui/Icon';
 import { Icon } from '../../components/ui/Icon';
 import { Badge, EmptyState, PageHeader } from '../../components/ui/Layout';
 import type { Profile } from '../../domain/profile';
 import { initialsOf } from '../navigation';
+import { PATHS } from '../paths';
 
 /**
- * Pages of the Pocket Doc design that have no backend API yet: appointments, the doctor portal and
+ * Pages of the Pocket Doc design that have no backend API yet: appointments, the schedule and
  * the AI model page of the administrator console (roadmap Iteration 12). Each shows its place in the app and an honest
  * empty state instead of sample data, so nothing on screen can be mistaken for real records.
  */
@@ -68,25 +70,11 @@ export function DoctorDashboard({ profile }: { profile: Profile }) {
         description="Review patient assessments sent to you and prepare for consultations."
       />
       <section className="panel" aria-label="Assessments to review">
-        <EmptyState
-          icon="file"
-          title="No assessments to review"
-          body={`${NOT_YET} Patients cannot send reports to doctors yet, so your inbox is empty.`}
-        />
+        <Link className="button primary" to={PATHS.doctorAssessments}>
+          Open assessment inbox
+        </Link>
       </section>
     </main>
-  );
-}
-
-export function DoctorAssessmentsRoute() {
-  return (
-    <UpcomingPage
-      title="Assessment inbox"
-      description="Reports assigned to you, sorted by urgency and received time."
-      icon="file"
-      emptyTitle="Your inbox is empty"
-      emptyBody={`${NOT_YET} Reports will appear here once patients can send them to a doctor.`}
-    />
   );
 }
 

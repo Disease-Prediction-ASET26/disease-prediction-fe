@@ -150,7 +150,7 @@ describe('app shell and workspaces (integration)', () => {
   });
 
   describe('doctor workspace', () => {
-    it('has its own navigation and an empty review inbox', () => {
+    it('has its own navigation and links to the review inbox', () => {
       renderAs('DOCTOR', PATHS.home);
 
       expect(navLinks()).toEqual([
@@ -161,7 +161,61 @@ describe('app shell and workspaces (integration)', () => {
         'Account',
       ]);
       expect(screen.getByRole('heading', { level: 1, name: 'Welcome, Sam Lee' })).toBeVisible();
-      expect(screen.getByRole('heading', { name: 'No assessments to review' })).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Open assessment inbox' })).toHaveAttribute(
+        'href',
+        PATHS.doctorAssessments,
+      );
+    });
+
+    it('lets the patient send the report, the doctor review it, and the patient read the notes', async () => {
+      const assessment = backend.details[0];
+      const report = { ...assessment.report };
+      const doctorReportsUrl = '*/api/doctor/reports';
+      const notes = 'Please bring your symptom diary to the appointment.';
+      server.use(
+        http.get(`${ASSESSMENTS_URL}/${assessment.id}`, () =>
+          HttpResponse.json({ ...assessment, report }),
+        ),
+        http.post(`${ASSESSMENTS_URL}/${assessment.id}/report/send`, () => {
+          report.status = 'SENT';
+          report.doctorSpecialty = 'Neurology';
+          return HttpResponse.json(report);
+        }),
+        http.get(doctorReportsUrl, () =>
+          HttpResponse.json([{ ...report, topDisease: 'Migraine' }]),
+        ),
+        http.get(`${doctorReportsUrl}/${report.id}`, () => {
+          report.status = 'OPENED';
+          return HttpResponse.json({ ...report, confirmedSymptoms: assessment.confirmedSymptoms });
+        }),
+        http.post(`${doctorReportsUrl}/${report.id}/review`, async ({ request }) => {
+          expect(await request.json()).toEqual({ clinicalNotes: notes });
+          report.status = 'REVIEWED';
+          report.clinicalNotes = notes;
+          report.reviewedAt = '2026-11-21T09:00:00Z';
+          return HttpResponse.json(report);
+        }),
+      );
+
+      const patient = renderAppAt(reportPath(assessment.id));
+      expect(await screen.findByText('Report: Not sent')).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Send to specialist' }));
+      expect(await screen.findByText('Report: Sent')).toBeVisible();
+      patient.unmount();
+
+      const doctor = renderAs('DOCTOR', PATHS.doctorAssessments);
+      await userEvent.click(await screen.findByRole('link', { name: /Migraine/ }));
+      const input = await screen.findByRole('textbox', { name: 'Clinical notes for the patient' });
+      expect(screen.getByText('Confirmed: Headache, Nausea')).toBeVisible();
+      await userEvent.type(input, notes);
+      await userEvent.click(screen.getByRole('button', { name: 'Save review' }));
+      expect(await screen.findByText(/Review saved/)).toBeVisible();
+      doctor.unmount();
+
+      renderAppAt(reportPath(assessment.id));
+      expect(await screen.findByText('Report: Reviewed')).toBeVisible();
+      expect(screen.getByText(notes)).toBeVisible();
+      expect(screen.getByText('Neurology')).toBeVisible();
     });
 
     it('shows the real name and email on the doctor profile', () => {

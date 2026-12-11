@@ -8,6 +8,7 @@ import { PATHS } from './paths';
 import { RootLayout } from './RootLayout';
 import { AccountRoute } from './routes/AccountRoute';
 import { AssessmentRoute } from './routes/AssessmentRoute';
+import { DoctorAssessmentDetailRoute, DoctorAssessmentsRoute } from './routes/DoctorReportsRoute';
 import { EmergencyRoute } from './routes/EmergencyRoute';
 import { HomePage } from './routes/HomePage';
 import { LoginRoute } from './routes/LoginRoute';
@@ -24,7 +25,6 @@ import { AcceptInvitationRoute, InviteLinkRoute } from './routes/InviteRoutes';
 import {
   AdminModelRoute,
   AppointmentsRoute,
-  DoctorAssessmentsRoute,
   DoctorProfileRoute,
   DoctorScheduleRoute,
 } from './routes/workspaces';
@@ -81,6 +81,7 @@ export const appRoutes: RouteObject[] = [
                 element: <RequireRole roles={['DOCTOR']} />,
                 children: [
                   { path: PATHS.doctorAssessments, element: <DoctorAssessmentsRoute /> },
+                  { path: PATHS.doctorAssessmentDetail, element: <DoctorAssessmentDetailRoute /> },
                   { path: PATHS.doctorSchedule, element: <DoctorScheduleRoute /> },
                   { path: PATHS.doctorProfile, element: <DoctorProfileRoute /> },
                 ],
