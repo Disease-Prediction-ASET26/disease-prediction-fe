@@ -2,15 +2,50 @@ js_engine qjs;
 js_import csp_nonce from /etc/nginx/csp_nonce.js;
 js_set $csp_nonce csp_nonce.generate;
 
-# Log the normalized path without query strings or Referer. Invitation links
-# contain a single-use token in the path, including on failed requests.
+# Nginx error logs can include request URLs and cannot use a custom format.
+# Keep process/startup errors in the main log, but discard HTTP-context errors.
+# The access log below keeps a bounded status and upstream status instead.
+error_log /dev/null emerg;
+
+# Do not log request-controlled text. Keep only fixed route categories, methods,
+# and successful probe identifiers; invitation tokens may be in the path.
 map $uri $safe_log_uri {
     ~*^/invite/ /invite/[redacted];
-    default $uri;
+    ~^/api/ /api/[redacted];
+    / /;
+    /index.html /index.html;
+    default /[redacted];
 }
-log_format app '$remote_addr - $remote_user [$time_local] '
-               '"$request_method $safe_log_uri $server_protocol" '
-               '$status $body_bytes_sent "$http_user_agent"';
+map $request_method $safe_log_method {
+    GET GET;
+    POST POST;
+    PUT PUT;
+    PATCH PATCH;
+    DELETE DELETE;
+    HEAD HEAD;
+    OPTIONS OPTIONS;
+    CONNECT CONNECT;
+    TRACE TRACE;
+    default OTHER;
+}
+map $server_protocol $safe_log_protocol {
+    HTTP/1.0 HTTP/1.0;
+    HTTP/1.1 HTTP/1.1;
+    HTTP/2.0 HTTP/2.0;
+    HTTP/3.0 HTTP/3.0;
+    default HTTP/0.0;
+}
+map $http_user_agent $safe_log_agent {
+    ~^kube-probe/[0-9][0-9]?[.][0-9][0-9]?$ $http_user_agent;
+    default -;
+}
+map $upstream_status $safe_log_upstream {
+    ~^[1-5][0-9][0-9]$ " upstream_status=$upstream_status";
+    default "";
+}
+log_format app '- - - [$time_local] '
+               '"$safe_log_method $safe_log_uri $safe_log_protocol" '
+               '$status $body_bytes_sent "$safe_log_agent"$safe_log_upstream';
 
 server {
     listen 8080;

@@ -139,9 +139,19 @@ rebuild.
 `/api` proxy. Do not put secrets in `VITE_` values: they are in the browser
 bundle.
 
-Nginx access logs omit query strings and Referer headers. They redact invitation
-paths; single-page app routes can appear as `/index.html` after internal routing.
-Check upstream proxies and any external log systems separately for token exposure.
+Nginx access logs keep a fixed method and route category, HTTP status, and a
+single numeric upstream status when available. They omit client addresses,
+query strings, Referer, and arbitrary user agents. Unknown methods become
+`OTHER`; paths outside the fixed categories become `/[redacted]`. Successful
+Kubernetes probes retain their bounded `kube-probe` identifier so log
+collection can discard them. Single-page app routes can appear as
+`/index.html` after internal routing.
+
+Nginx cannot remove request URLs from its built-in HTTP error messages, so the
+image discards those messages. Use access-log status and upstream status to
+identify failures; connection details and other HTTP error text are unavailable.
+Process and startup configuration errors still reach the container log. Check
+upstream proxies and external log systems separately for token exposure.
 To check a locally built dev image, run from the frontend repository root:
 
 ```bash
