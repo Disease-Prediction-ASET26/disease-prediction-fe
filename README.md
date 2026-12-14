@@ -161,6 +161,18 @@ docker build -f Dockerfile.prod -t pocket-csp-frontend:prod .
 python3 tests/csp_headers.py
 ```
 
+The production and development Nginx images also use bounded access logs. They
+keep the request method, a fixed route category, status, response size, and
+numeric upstream status. They omit client addresses, query strings, headers,
+and arbitrary user-agent values. Nginx HTTP-context error logs are disabled
+because their built-in messages can include request URLs. The CI job checks
+both images with synthetic requests; run the same check locally with:
+
+```bash
+docker build -f Dockerfile.prod -t frontend-nginx-privacy .
+python3 tests/nginx-invitation-logs.py frontend-nginx-privacy
+```
+
 These checks do not replace a browser test through Cloudflare and Hanko.
 
 ## CI image versions
