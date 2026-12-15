@@ -3,6 +3,7 @@
 
 import http.client
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -28,6 +29,18 @@ def malformed_request(port, data):
         response = connection.recv(1024)
     if not response.startswith(b"HTTP/1.1 400 "):
         raise RuntimeError("Malformed request did not return HTTP 400")
+
+
+def assert_numeric_timings(line, *, upstream_expected):
+    if not re.search(r"\brequest_time_s=[0-9]+(?:\.[0-9]+)?(?: |$)", line):
+        raise RuntimeError("Access record is missing a numeric request duration")
+    upstream = re.search(r"\bupstream_time_s=([^ ]+)", line)
+    if upstream_expected and (
+        upstream is None or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", upstream[1])
+    ):
+        raise RuntimeError("Proxied access record is missing a numeric upstream duration")
+    if not upstream_expected and upstream is not None:
+        raise RuntimeError("Non-proxied access record unexpectedly has an upstream duration")
 
 
 def main():
@@ -110,21 +123,36 @@ def main():
                 raise RuntimeError("Synthetic request data appeared in container output")
 
             for method in ("GET", "OTHER"):
-                if not any(
-                    f'"{method} /api/[redacted] HTTP/1.1" 502 ' in line
-                    and "upstream_status=502" in line
+                matching_lines = [
+                    line
                     for line in logs.splitlines()
-                ):
+                    if f'"{method} /api/[redacted] HTTP/1.1" 502 ' in line
+                    and "upstream_status=502" in line
+                ]
+                if not matching_lines:
                     raise RuntimeError(f"Missing sanitized {method} upstream failure log")
+                assert_numeric_timings(matching_lines[0], upstream_expected=True)
             if '/invite/[redacted]' not in logs or '"GET /index.html HTTP/1.1"' not in logs:
                 raise RuntimeError("Expected sanitized invitation and app logs are missing")
+            document_lines = [
+                line
+                for line in logs.splitlines()
+                if '"GET /index.html HTTP/1.1" 200 ' in line
+            ]
+            if not document_lines:
+                raise RuntimeError("Expected sanitized document access log is missing")
+            assert_numeric_timings(document_lines[0], upstream_expected=False)
             if not any('"GET /[redacted] HTTP/1.1" 403 ' in line for line in logs.splitlines()):
                 raise RuntimeError("Expected sanitized static-file failure log is missing")
             if not any('"GET /index.html HTTP/1.1" 200 ' in line and
                        '"kube-probe/1.33"' in line for line in logs.splitlines()):
                 raise RuntimeError("Expected successful probe log is missing")
             print("Synthetic request data is absent from Nginx container output")
-            print("Normal and custom-method 502s retain bounded method and status details")
+            print(
+                "Normal and custom-method 502s retain bounded method/status and numeric "
+                "request/upstream timings"
+            )
+            print("Static document requests retain numeric request timing only")
         finally:
             subprocess.run(
                 ["docker", "rm", "--force", container], stdout=subprocess.DEVNULL, check=False

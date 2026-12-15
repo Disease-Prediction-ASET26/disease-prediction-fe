@@ -4,7 +4,7 @@ js_set $csp_nonce csp_nonce.generate;
 
 # Nginx error logs can include request URLs and cannot use a custom format.
 # Keep process/startup errors in the main log, but discard HTTP-context errors.
-# The access log below keeps a bounded status and upstream status instead.
+# The access log below keeps bounded status and numeric duration fields instead.
 error_log /dev/null emerg;
 
 # Do not log request-controlled text. Keep only fixed route categories, methods,
@@ -43,9 +43,14 @@ map $upstream_status $safe_log_upstream {
     ~^[1-5][0-9][0-9]$ " upstream_status=$upstream_status";
     default "";
 }
+map $upstream_response_time $safe_log_upstream_time {
+    ~^[0-9]+(?:[.][0-9]+)?$ " upstream_time_s=$upstream_response_time";
+    default "";
+}
 log_format app '- - - [$time_local] '
                '"$safe_log_method $safe_log_uri $safe_log_protocol" '
-               '$status $body_bytes_sent "$safe_log_agent"$safe_log_upstream';
+               '$status $body_bytes_sent request_time_s=$request_time '
+               '"$safe_log_agent"$safe_log_upstream$safe_log_upstream_time';
 
 server {
     listen 8080;

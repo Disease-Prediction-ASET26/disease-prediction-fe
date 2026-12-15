@@ -139,13 +139,23 @@ rebuild.
 `/api` proxy. Do not put secrets in `VITE_` values: they are in the browser
 bundle.
 
-Nginx access logs keep a fixed method and route category, HTTP status, and a
-single numeric upstream status when available. They omit client addresses,
-query strings, Referer, and arbitrary user agents. Unknown methods become
-`OTHER`; paths outside the fixed categories become `/[redacted]`. Successful
-Kubernetes probes retain their bounded `kube-probe` identifier so log
-collection can discard them. Single-page app routes can appear as
-`/index.html` after internal routing.
+Nginx access logs keep a fixed method and route category, HTTP status, request
+duration in seconds, and a single numeric upstream status when available.
+`request_time_s` covers Nginx from the first request byte through the last
+response byte. `upstream_time_s` is included only when Nginx reports one numeric
+upstream response duration; it is omitted for requests without an upstream and
+for multi-attempt values. Neither duration includes browser rendering or time
+before the request reaches the frontend. Both are log fields, not indexed
+labels. Logs also omit client addresses, query strings, Referer, and arbitrary
+user agents. Unknown methods become `OTHER`; paths outside the fixed
+categories become `/[redacted]`. Successful Kubernetes probes retain their
+bounded `kube-probe` identifier so log collection can discard them. Single-page
+app routes can appear as `/index.html` after internal routing.
+
+The matching GitOps pipeline validates and retains only numeric timings as log
+fields; it does not index paths or timings as Loki labels. After that GitOps
+update is deployed, the prediction telemetry dashboard shows five-minute p95
+request and upstream timing for the frontend.
 
 Nginx cannot remove request URLs from its built-in HTTP error messages, so the
 image discards those messages. Use access-log status and upstream status to
