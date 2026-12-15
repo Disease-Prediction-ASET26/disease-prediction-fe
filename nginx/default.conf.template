@@ -7,14 +7,55 @@ js_set $csp_nonce csp_nonce.generate;
 # The access log below keeps bounded status and numeric duration fields instead.
 error_log /dev/null emerg;
 
-# Do not log request-controlled text. Keep only fixed route categories, methods,
-# and successful probe identifiers; invitation tokens may be in the path.
-map $uri $safe_log_uri {
-    ~*^/invite/ /invite/[redacted];
-    ~^/api/ /api/[redacted];
-    / /;
-    /index.html /index.html;
-    default /[redacted];
+# Use the original request URI because SPA fallback rewrites $uri to /index.html.
+# Match the optional query only to classify the route; never copy it to the log.
+# All output values below are fixed templates, including every dynamic segment.
+map $request_uri $safe_log_uri {
+    ~^/(?:[?].*)?$ /;
+    ~^/index[.]html(?:[?].*)?$ /index.html;
+    ~^/login(?:[?].*)?$ /login;
+    ~^/onboarding(?:[?].*)?$ /onboarding;
+    ~^/account(?:[?].*)?$ /account;
+    ~^/assessment(?:[?].*)?$ /assessment;
+    ~^/assessment/result(?:[?].*)?$ /assessment/result;
+    ~^/assessment/emergency(?:[?].*)?$ /assessment/emergency;
+    ~^/reports(?:[?].*)?$ /reports;
+    ~^/reports/[^/?]+(?:[?].*)?$ /reports/:assessmentId;
+    ~^/appointments(?:[?].*)?$ /appointments;
+    ~^/doctor/assessments(?:[?].*)?$ /doctor/assessments;
+    ~^/doctor/assessments/[^/?]+(?:[?].*)?$ /doctor/assessments/:reportId;
+    ~^/doctor/schedule(?:[?].*)?$ /doctor/schedule;
+    ~^/doctor/profile(?:[?].*)?$ /doctor/profile;
+    ~^/admin/invitations(?:[?].*)?$ /admin/invitations;
+    ~^/admin/doctors(?:[?].*)?$ /admin/doctors;
+    ~^/admin/users(?:[?].*)?$ /admin/users;
+    ~^/admin/model(?:[?].*)?$ /admin/model;
+    ~^/admin/audit(?:[?].*)?$ /admin/audit;
+    ~^/invite/accept(?:[?].*)?$ /invite/accept;
+    ~^/invite/[^/?]+(?:[?].*)?$ /invite/:token;
+
+    ~^/api/assessments(?:[?].*)?$ /api/assessments;
+    ~^/api/assessments/followup(?:[?].*)?$ /api/assessments/followup;
+    ~^/api/assessments/[^/?]+/report/send(?:[?].*)?$ /api/assessments/:assessmentId/report/send;
+    ~^/api/assessments/[^/?]+(?:[?].*)?$ /api/assessments/:assessmentId;
+    ~^/api/me(?:[?].*)?$ /api/me;
+    ~^/api/me/consents(?:[?].*)?$ /api/me/consents;
+    ~^/api/me/invitation(?:[?].*)?$ /api/me/invitation;
+    ~^/api/invitations/lookup(?:[?].*)?$ /api/invitations/lookup;
+    ~^/api/doctor/reports(?:[?].*)?$ /api/doctor/reports;
+    ~^/api/doctor/reports/[^/?]+/review(?:[?].*)?$ /api/doctor/reports/:reportId/review;
+    ~^/api/doctor/reports/[^/?]+(?:[?].*)?$ /api/doctor/reports/:reportId;
+    ~^/api/admin/invitations(?:[?].*)?$ /api/admin/invitations;
+    ~^/api/admin/invitations/[^/?]+/resend(?:[?].*)?$ /api/admin/invitations/:invitationId/resend;
+    ~^/api/admin/invitations/[^/?]+/revoke(?:[?].*)?$ /api/admin/invitations/:invitationId/revoke;
+    ~^/api/admin/users(?:[?].*)?$ /api/admin/users;
+    ~^/api/admin/users/[^/?]+/deactivate(?:[?].*)?$ /api/admin/users/:userId/deactivate;
+    ~^/api/admin/users/[^/?]+/reactivate(?:[?].*)?$ /api/admin/users/:userId/reactivate;
+    ~^/api/admin/doctors(?:[?].*)?$ /api/admin/doctors;
+    ~^/api/admin/doctors/[^/?]+/verify(?:[?].*)?$ /api/admin/doctors/:userId/verify;
+    ~^/api/admin/audit-events(?:[?].*)?$ /api/admin/audit-events;
+    ~^/api/admin/overview(?:[?].*)?$ /api/admin/overview;
+    default /unmatched;
 }
 map $request_method $safe_log_method {
     GET GET;
