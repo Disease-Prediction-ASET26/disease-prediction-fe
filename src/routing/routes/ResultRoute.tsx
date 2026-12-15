@@ -2,7 +2,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { PredictionResultView } from '../../components/PredictionResultView';
 import { UrgencyBanner } from '../../components/UrgencyBanner';
 import { urgencyOf } from '../../domain/assessment';
-import { PATHS, readAssessmentState } from '../paths';
+import { PATHS, readAssessmentState, reportPath } from '../paths';
 
 /**
  * `/assessment/result` — ranked predictions for the assessment carried in router state. Entered
@@ -30,6 +30,9 @@ export function ResultRoute() {
         <p>No prediction is available for this assessment.</p>
       )}
       <p className="page-actions">
+        <Link className="button primary" to={reportPath(assessment.assessmentId)}>
+          Open this report
+        </Link>{' '}
         <Link className="button secondary" to={PATHS.assessment}>
           Start a new assessment
         </Link>{' '}

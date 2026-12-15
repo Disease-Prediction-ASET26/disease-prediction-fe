@@ -1,0 +1,4 @@
+# Fake invitation tokens in test fixtures (MDD Iteration 12c), not secrets. They were replaced by
+# obviously fake values in a later commit; these fingerprints cover the commit that added them.
+a2e16d9ec59dd628ad4595788f083b676dbb7aba:src/application/pendingInvitation.test.ts:generic-api-key:8
+a2e16d9ec59dd628ad4595788f083b676dbb7aba:src/test/mocks/adminHandlers.ts:generic-api-key:20

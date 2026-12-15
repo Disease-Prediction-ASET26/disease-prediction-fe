@@ -58,7 +58,7 @@ jobs:
               "unit_test": ["src/**", "tests/**", "package.json", "package-lock.json", "vitest.config.*", "vite.config.*"],
               "integration_test": ["src/**", "tests/**", "package.json", "package-lock.json", "vitest.config.*", "vite.config.*"],
               "owasp": ["package.json", "package-lock.json"],
-              "containerize": ["Dockerfile*", "src/**", "public/**", "index.html", "package.json", "package-lock.json", ".nvmrc", "vite.config.*", "tsconfig*.json"]
+              "containerize": ["Dockerfile*", "nginx/**", "src/**", "public/**", "index.html", "package.json", "package-lock.json", ".nvmrc", "vite.config.*", "tsconfig*.json"]
             },
             "exclude": {
               "containerize": ["src/*.test.*", "src/*.spec.*", "src/**/*.test.*", "src/**/*.spec.*", "src/test/**"]
@@ -155,6 +155,20 @@ jobs:
         cache-dependency-path: package-lock.json
     - run: npm ci
     - run: npm run test:integration
+  nginx-log-privacy:
+    if: ${{ (needs.changes.outputs.containerize == 'true' || needs.changes.outputs.integration_test == 'true') && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      && github.event.action != 'closed') }}
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - run: docker build -f Dockerfile.dev -t frontend-nginx-privacy .
+    - run: python3 tests/nginx-invitation-logs.py frontend-nginx-privacy
+    - run: docker build -f Dockerfile.prod -t frontend-nginx-privacy-prod .
+    - run: python3 tests/nginx-invitation-logs.py frontend-nginx-privacy-prod
   sonarqube:
     if: ${{ ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
       && github.event.action != 'closed') && (vars.SONAR_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
@@ -208,7 +222,7 @@ jobs:
     name: containerize / scan
     if: ${{ !cancelled() && ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name
       == github.repository) && github.event.action != 'closed') && !contains(needs.*.result,
-      'failure') && !contains(needs.*.result, 'cancelled') && needs['workflow-lint'].result == 'success' && needs['secret-scan'].result == 'success' && needs.changes.outputs.containerize == 'true' && (needs.changes.outputs.lint != 'true' || needs.lint.result == 'success') && (needs.changes.outputs.build != 'true' || needs.build.result == 'success') && (needs.changes.outputs.unit_test != 'true' || needs['unit-test'].result == 'success') && (needs.changes.outputs.integration_test != 'true' || needs['integration-test'].result == 'success') && (needs.changes.outputs.owasp != 'true' || needs.owasp.result == 'success') && (!(vars.SONAR_ENABLED
+      'failure') && !contains(needs.*.result, 'cancelled') && needs['workflow-lint'].result == 'success' && needs['secret-scan'].result == 'success' && needs.changes.outputs.containerize == 'true' && (needs.changes.outputs.lint != 'true' || needs.lint.result == 'success') && (needs.changes.outputs.build != 'true' || needs.build.result == 'success') && (needs.changes.outputs.unit_test != 'true' || needs['unit-test'].result == 'success') && (needs.changes.outputs.integration_test != 'true' || needs['integration-test'].result == 'success') && needs['nginx-log-privacy'].result == 'success' && (needs.changes.outputs.owasp != 'true' || needs.owasp.result == 'success') && (!(vars.SONAR_ENABLED
       == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || needs.sonarqube.result
       == 'success') }}
     needs:
@@ -219,6 +233,7 @@ jobs:
     - build
     - unit-test
     - integration-test
+    - nginx-log-privacy
     - sonarqube
     - owasp
     uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/container.yml@a65b68afb7c633b7fa814d12be4ac4b88081429a # automatic SemVer publisher
@@ -257,6 +272,7 @@ jobs:
     - build
     - unit-test
     - integration-test
+    - nginx-log-privacy
     - sonarqube
     - owasp
     - containerize
@@ -277,5 +293,5 @@ jobs:
     - uses: Disease-Prediction-ASET26/disease-prediction-ci/actions/ci-summary@7b4c5ee7f2edbe883419d556ba6f4c702fa48f0f # pinned shared action
       with:
         needs: ${{ toJSON(needs) }}
-        disabled: '{"lint":"No matching application files changed on develop.","build":"No matching application files changed on develop.","unit-test":"No matching application files changed on develop.","integration-test":"No matching application files changed on develop.","owasp":"No dependency files changed on develop.","containerize":"No image inputs changed on develop.","sonarqube":"Main-only. Configure SONAR_HOST_URL, SONAR_PROJECT_KEY, SONAR_TOKEN and enable SONAR_ENABLED.","release-tag":"Runs after a production version is published."}'
-        enabled: ${{ format('["changes","workflow-lint","secret-scan"{0}{1}{2}{3}{4}{5}{6}{7}]', needs.changes.outputs.lint == 'true' && ',"lint"' || '', needs.changes.outputs.build == 'true' && ',"build"' || '', needs.changes.outputs.unit_test == 'true' && ',"unit-test"' || '', needs.changes.outputs.integration_test == 'true' && ',"integration-test"' || '', needs.changes.outputs.owasp == 'true' && ',"owasp"' || '', needs.changes.outputs.containerize == 'true' && ',"containerize"' || '', (vars.SONAR_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request') && ',"sonarqube"' || '', (github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.containerize.outputs.release-tag != '' || needs.containerize.outputs.baseline-tag != '')) && ',"release-tag"' || '') }}
+        disabled: '{"lint":"No matching application files changed on develop.","build":"No matching application files changed on develop.","unit-test":"No matching application files changed on develop.","integration-test":"No matching application files changed on develop.","nginx-log-privacy":"No image or test files changed.","owasp":"No dependency files changed on develop.","containerize":"No image inputs changed on develop.","sonarqube":"Main-only. Configure SONAR_HOST_URL, SONAR_PROJECT_KEY, SONAR_TOKEN and enable SONAR_ENABLED.","release-tag":"Runs after a production version is published."}'
+        enabled: ${{ format('["changes","workflow-lint","secret-scan"{0}{1}{2}{3}{4}{5}{6}{7}{8}]', needs.changes.outputs.lint == 'true' && ',"lint"' || '', needs.changes.outputs.build == 'true' && ',"build"' || '', needs.changes.outputs.unit_test == 'true' && ',"unit-test"' || '', needs.changes.outputs.integration_test == 'true' && ',"integration-test"' || '', (needs.changes.outputs.containerize == 'true' || needs.changes.outputs.integration_test == 'true') && ',"nginx-log-privacy"' || '', needs.changes.outputs.owasp == 'true' && ',"owasp"' || '', needs.changes.outputs.containerize == 'true' && ',"containerize"' || '', (vars.SONAR_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request') && ',"sonarqube"' || '', (github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.containerize.outputs.release-tag != '' || needs.containerize.outputs.baseline-tag != '')) && ',"release-tag"' || '') }}

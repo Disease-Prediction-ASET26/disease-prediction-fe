@@ -8,6 +8,7 @@ import { PATHS } from './paths';
 import { RootLayout } from './RootLayout';
 import { AccountRoute } from './routes/AccountRoute';
 import { AssessmentRoute } from './routes/AssessmentRoute';
+import { DoctorAssessmentDetailRoute, DoctorAssessmentsRoute } from './routes/DoctorReportsRoute';
 import { EmergencyRoute } from './routes/EmergencyRoute';
 import { HomePage } from './routes/HomePage';
 import { LoginRoute } from './routes/LoginRoute';
@@ -16,13 +17,14 @@ import { OnboardingRoute } from './routes/OnboardingRoute';
 import { ReportDetailRoute } from './routes/ReportDetailRoute';
 import { ReportsRoute } from './routes/ReportsRoute';
 import { ResultRoute } from './routes/ResultRoute';
+import { AdminAuditRoute } from './routes/admin/AdminAuditRoute';
+import { AdminDoctorsRoute } from './routes/admin/AdminDoctorsRoute';
+import { AdminInvitationsRoute } from './routes/admin/AdminInvitationsRoute';
+import { AdminUsersRoute } from './routes/admin/AdminUsersRoute';
+import { AcceptInvitationRoute, InviteLinkRoute } from './routes/InviteRoutes';
 import {
-  AdminAuditRoute,
-  AdminDoctorsRoute,
   AdminModelRoute,
-  AdminUsersRoute,
   AppointmentsRoute,
-  DoctorAssessmentsRoute,
   DoctorProfileRoute,
   DoctorScheduleRoute,
 } from './routes/workspaces';
@@ -38,6 +40,9 @@ import {
  * Pocket Doc app shell: `RequireRole` splits the patient, doctor and administrator workspaces. The
  * patient's stored reports need a profile but not an active consent (the backend allows reading
  * your own data after withdrawing consent); starting an assessment still needs consent.
+ *
+ * MDD Iteration 12c: the admin console pages, and the invitation link. `/invite/:token` is public
+ * and only keeps the token; `/invite/accept` needs a session but no profile, like onboarding.
  */
 export const appRoutes: RouteObject[] = [
   {
@@ -46,10 +51,12 @@ export const appRoutes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       { path: PATHS.login, element: <LoginRoute /> },
+      { path: PATHS.invite, element: <InviteLinkRoute /> },
       {
         element: <RequireAuth />,
         children: [
           { path: PATHS.onboarding, element: <OnboardingRoute /> },
+          { path: PATHS.inviteAccept, element: <AcceptInvitationRoute /> },
           {
             element: <RequireProfile />,
             children: [
@@ -74,6 +81,7 @@ export const appRoutes: RouteObject[] = [
                 element: <RequireRole roles={['DOCTOR']} />,
                 children: [
                   { path: PATHS.doctorAssessments, element: <DoctorAssessmentsRoute /> },
+                  { path: PATHS.doctorAssessmentDetail, element: <DoctorAssessmentDetailRoute /> },
                   { path: PATHS.doctorSchedule, element: <DoctorScheduleRoute /> },
                   { path: PATHS.doctorProfile, element: <DoctorProfileRoute /> },
                 ],
@@ -81,6 +89,7 @@ export const appRoutes: RouteObject[] = [
               {
                 element: <RequireRole roles={['ADMIN']} />,
                 children: [
+                  { path: PATHS.adminInvitations, element: <AdminInvitationsRoute /> },
                   { path: PATHS.adminDoctors, element: <AdminDoctorsRoute /> },
                   { path: PATHS.adminUsers, element: <AdminUsersRoute /> },
                   { path: PATHS.adminModel, element: <AdminModelRoute /> },

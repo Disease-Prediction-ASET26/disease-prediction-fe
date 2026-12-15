@@ -1,7 +1,7 @@
 import type { AssessmentRequest, AssessmentResponse, FollowUpRequest } from '../domain/assessment';
 import { isAssessmentResponse } from '../domain/assessment';
-import type { AssessmentDetail, AssessmentSummary } from '../domain/history';
-import { isAssessmentDetail, isAssessmentSummary } from '../domain/history';
+import type { AssessmentDetail, AssessmentSummary, ReportSummary } from '../domain/history';
+import { isAssessmentDetail, isAssessmentSummary, isReportSummary } from '../domain/history';
 import type { AssessmentApiClient } from './AssessmentApiClient';
 import {
   AssessmentNotFoundError,
@@ -61,12 +61,22 @@ export class HttpAssessmentApiClient implements AssessmentApiClient {
     return parsed;
   }
 
-  /** GET a JSON resource from an assessment endpoint and map errors like {@link post}. */
-  private async get(path: string): Promise<unknown> {
+  async sendReport(assessmentId: string): Promise<ReportSummary> {
+    const parsed = await this.get(
+      `${ASSESSMENTS_PATH}/${encodeURIComponent(assessmentId)}/report/send`,
+      'POST',
+    );
+    if (!isReportSummary(parsed)) {
+      throw new NetworkError('The assessment service sent an unexpected response.');
+    }
+    return parsed;
+  }
+
+  private async get(path: string, method: 'GET' | 'POST' = 'GET'): Promise<unknown> {
     let response: Response;
     try {
       response = await this.fetchFn(`${this.baseUrl}${path}`, {
-        method: 'GET',
+        method,
         headers: { Accept: 'application/json' },
       });
     } catch {
@@ -76,7 +86,7 @@ export class HttpAssessmentApiClient implements AssessmentApiClient {
     if (response.status === 404) {
       throw new AssessmentNotFoundError();
     }
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401 || response.status === 403 || response.status === 409) {
       throw await toProblemError(response);
     }
     if (!response.ok) {
