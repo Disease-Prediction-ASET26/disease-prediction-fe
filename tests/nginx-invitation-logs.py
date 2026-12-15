@@ -11,10 +11,10 @@ import tempfile
 import time
 
 
-def request(port, method, target, expected_status, headers=None):
+def request(port, method, target, expected_status, headers=None, body=None):
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     try:
-        connection.request(method, target, headers=headers or {})
+        connection.request(method, target, body=body, headers=headers or {})
         response = connection.getresponse()
         response.read()
         if response.status != expected_status:
@@ -41,6 +41,8 @@ def assert_numeric_timings(line, *, upstream_expected):
         raise RuntimeError("Proxied access record is missing a numeric upstream duration")
     if not upstream_expected and upstream is not None:
         raise RuntimeError("Non-proxied access record unexpectedly has an upstream duration")
+    if not upstream_expected and "upstream_status=" in line:
+        raise RuntimeError("Non-proxied access record unexpectedly has an upstream status")
 
 
 def main():
@@ -77,21 +79,152 @@ def main():
                 "Authorization": "Bearer auth-canary",
                 "User-Agent": "agent-canary",
             }
-            for target, status in (
-                ("/invite/token-normal-canary?query=invitation-query-canary", 200),
-                ("/INVITE/token-uppercase-canary", 200),
-                ("/inVite/token-mixedcase-canary", 200),
-                ("/%69nvite/token-encoded-canary", 200),
-                ("/invite/token-missing-canary.css", 404),
-                ("/?query=invitation-query-canary", 200),
-                ("/private-directory-canary/?directory-query-canary", 403),
-            ):
-                request(port, "GET", target, status, headers)
+            route_requests = [
+                # SPA route templates preserve useful categories without values
+                # from dynamic report or invitation path segments.
+                ("GET", "/", 200, "/index.html", None),
+                ("GET", "/index.html", 200, "/index.html", None),
+                ("GET", "/login", 200, "/login", None),
+                ("GET", "/onboarding", 200, "/onboarding", None),
+                ("GET", "/account", 200, "/account", None),
+                ("GET", "/assessment", 200, "/assessment", None),
+                ("GET", "/assessment/result", 200, "/assessment/result", None),
+                ("GET", "/assessment/emergency", 200, "/assessment/emergency", None),
+                ("GET", "/reports", 200, "/reports", None),
+                (
+                    "GET",
+                    "/reports/patient-name-canary?email=patient-email-canary%40example.test&note=medical-free-text-canary",
+                    200,
+                    "/reports/:assessmentId",
+                    None,
+                ),
+                ("GET", "/appointments", 200, "/appointments", None),
+                ("GET", "/doctor/assessments", 200, "/doctor/assessments", None),
+                (
+                    "GET",
+                    "/doctor/assessments/report-id-canary",
+                    200,
+                    "/doctor/assessments/:reportId",
+                    None,
+                ),
+                ("GET", "/doctor/schedule", 200, "/doctor/schedule", None),
+                ("GET", "/doctor/profile", 200, "/doctor/profile", None),
+                ("GET", "/admin/invitations", 200, "/admin/invitations", None),
+                ("GET", "/admin/doctors", 200, "/admin/doctors", None),
+                ("GET", "/admin/users", 200, "/admin/users", None),
+                ("GET", "/admin/model", 200, "/admin/model", None),
+                ("GET", "/admin/audit", 200, "/admin/audit", None),
+                (
+                    "GET",
+                    "/invite/token-normal-canary?token=invitation-query-canary",
+                    200,
+                    "/invite/:token",
+                    None,
+                ),
+                ("GET", "/INVITE/token-uppercase-canary", 200, "/unmatched", None),
+                ("GET", "/inVite/token-mixedcase-canary", 200, "/unmatched", None),
+                ("GET", "/%69nvite/token-encoded-canary", 200, "/unmatched", None),
+                ("GET", "/invite/accept", 200, "/invite/accept", None),
+                ("GET", "/invite/token-missing-canary.css", 404, "/invite/:token", None),
+                ("GET", "/unknown-path-canary?unknown-query-canary", 200, "/unmatched", None),
+                ("GET", "/private-directory-canary/?directory-query-canary", 403, "/unmatched", None),
+                # API routes retain fixed endpoint categories. IDs, queries,
+                # authorization headers, and request bodies stay out of logs.
+                ("GET", "/api/assessments?email=patient-email-canary%40example.test", 502, "/api/assessments", None),
+                (
+                    "POST",
+                    "/api/assessments/followup?note=medical-free-text-canary",
+                    502,
+                    "/api/assessments/followup",
+                    b'{"symptoms":["medical-free-text-canary"],"name":"patient-name-canary"}',
+                ),
+                (
+                    "GET",
+                    "/api/assessments/assessment-id-canary?query=assessment-query-canary",
+                    502,
+                    "/api/assessments/:assessmentId",
+                    None,
+                ),
+                (
+                    "POST",
+                    "/api/assessments/assessment-id-canary/report/send",
+                    502,
+                    "/api/assessments/:assessmentId/report/send",
+                    None,
+                ),
+                ("GET", "/api/me", 502, "/api/me", None),
+                ("POST", "/api/me/consents", 502, "/api/me/consents", None),
+                ("POST", "/api/me/invitation", 502, "/api/me/invitation", b'{"token":"invitation-body-canary"}'),
+                ("POST", "/api/invitations/lookup", 502, "/api/invitations/lookup", b'{"token":"invitation-body-canary"}'),
+                ("GET", "/api/doctor/reports", 502, "/api/doctor/reports", None),
+                (
+                    "GET",
+                    "/api/doctor/reports/report-id-canary",
+                    502,
+                    "/api/doctor/reports/:reportId",
+                    None,
+                ),
+                (
+                    "POST",
+                    "/api/doctor/reports/report-id-canary/review",
+                    502,
+                    "/api/doctor/reports/:reportId/review",
+                    b'{"clinicalNotes":"medical-free-text-canary"}',
+                ),
+                ("GET", "/api/admin/invitations?email=patient-email-canary%40example.test", 502, "/api/admin/invitations", None),
+                (
+                    "POST",
+                    "/api/admin/invitations/invitation-id-canary/resend",
+                    502,
+                    "/api/admin/invitations/:invitationId/resend",
+                    None,
+                ),
+                (
+                    "POST",
+                    "/api/admin/invitations/invitation-id-canary/revoke",
+                    502,
+                    "/api/admin/invitations/:invitationId/revoke",
+                    None,
+                ),
+                ("GET", "/api/admin/users?q=patient-name-canary", 502, "/api/admin/users", None),
+                (
+                    "POST",
+                    "/api/admin/users/user-id-canary/deactivate",
+                    502,
+                    "/api/admin/users/:userId/deactivate",
+                    b'{"reason":"medical-free-text-canary"}',
+                ),
+                (
+                    "POST",
+                    "/api/admin/users/user-id-canary/reactivate",
+                    502,
+                    "/api/admin/users/:userId/reactivate",
+                    None,
+                ),
+                ("GET", "/api/admin/doctors", 502, "/api/admin/doctors", None),
+                (
+                    "POST",
+                    "/api/admin/doctors/user-id-canary/verify",
+                    502,
+                    "/api/admin/doctors/:userId/verify",
+                    None,
+                ),
+                ("GET", "/api/admin/audit-events?actor=patient-email-canary%40example.test", 502, "/api/admin/audit-events", None),
+                ("GET", "/api/admin/overview", 502, "/api/admin/overview", None),
+                ("GET", "/api/unknown-path-canary?api-query-canary", 502, "/unmatched", None),
+                (
+                    "CUSTOM-METHOD",
+                    "/api/doctor/reports/report-id-canary/review?custom-query-canary",
+                    502,
+                    "/api/doctor/reports/:reportId/review",
+                    None,
+                ),
+            ]
+            for method, target, status, _route, body in route_requests:
+                request(port, method, target, status, headers, body)
 
-            # Port 9 has no listener. Both methods must produce useful bounded
-            # diagnostics without Nginx's normal raw upstream error message.
-            request(port, "GET", "/api/normal-path-canary?normal-query-canary", 502, headers)
-            request(port, "CUSTOM-METHOD", "/api/custom-path-canary?custom-query-canary", 502, headers)
+            # Port 9 has no listener, so proxy failures exercise numeric upstream
+            # timings without exposing Nginx's normal raw upstream error message.
             request(port, "GET", "/", 200, {"User-Agent": "kube-probe/1.33"})
             request(port, "GET", "/", 200, {"User-Agent": "kube-probe/123456789012345.1"})
             malformed_request(
@@ -114,45 +247,35 @@ def main():
                 "token-normal-canary", "token-uppercase-canary", "token-mixedcase-canary",
                 "token-encoded-canary", "token-missing-canary", "invitation-query-canary",
                 "referer-canary", "auth-canary", "agent-canary", "private-directory-canary",
-                "directory-query-canary", "normal-path-canary", "normal-query-canary",
-                "custom-path-canary", "custom-query-canary", "malformed-path-canary",
+                "directory-query-canary", "unknown-path-canary", "unknown-query-canary",
+                "assessment-id-canary", "assessment-query-canary", "report-id-canary",
+                "patient-name-canary", "patient-email-canary", "medical-free-text-canary",
+                "invitation-id-canary", "invitation-body-canary", "user-id-canary",
+                "api-query-canary", "custom-query-canary", "malformed-path-canary",
                 "malformed-query-canary", "malformed-header-canary", "malformed-method-path-canary",
                 "method-canary", "CUSTOM-METHOD", "123456789012345",
             )
             if any(marker in logs for marker in markers):
                 raise RuntimeError("Synthetic request data appeared in container output")
 
-            for method in ("GET", "OTHER"):
-                matching_lines = [
-                    line
-                    for line in logs.splitlines()
-                    if f'"{method} /api/[redacted] HTTP/1.1" 502 ' in line
-                    and "upstream_status=502" in line
-                ]
+            for method, _target, status, route, _body in route_requests:
+                logged_method = "OTHER" if method == "CUSTOM-METHOD" else method
+                expected = f'"{logged_method} {route} HTTP/1.1" {status} '
+                matching_lines = [line for line in logs.splitlines() if expected in line]
                 if not matching_lines:
-                    raise RuntimeError(f"Missing sanitized {method} upstream failure log")
-                assert_numeric_timings(matching_lines[0], upstream_expected=True)
-            if '/invite/[redacted]' not in logs or '"GET /index.html HTTP/1.1"' not in logs:
-                raise RuntimeError("Expected sanitized invitation and app logs are missing")
-            document_lines = [
-                line
-                for line in logs.splitlines()
-                if '"GET /index.html HTTP/1.1" 200 ' in line
-            ]
-            if not document_lines:
-                raise RuntimeError("Expected sanitized document access log is missing")
-            assert_numeric_timings(document_lines[0], upstream_expected=False)
-            if not any('"GET /[redacted] HTTP/1.1" 403 ' in line for line in logs.splitlines()):
-                raise RuntimeError("Expected sanitized static-file failure log is missing")
-            if not any('"GET /index.html HTTP/1.1" 200 ' in line and
+                    raise RuntimeError(f"Missing sanitized route record for {expected}")
+                if status == 502 and "upstream_status=502" not in matching_lines[0]:
+                    raise RuntimeError("Proxied failure is missing its numeric upstream status")
+                assert_numeric_timings(matching_lines[0], upstream_expected=status == 502)
+            if not any('"GET / HTTP/1.1" 200 ' in line and
                        '"kube-probe/1.33"' in line for line in logs.splitlines()):
                 raise RuntimeError("Expected successful probe log is missing")
             print("Synthetic request data is absent from Nginx container output")
             print(
-                "Normal and custom-method 502s retain bounded method/status and numeric "
-                "request/upstream timings"
+                f"{len(route_requests)} fixed SPA/API route templates retain bounded "
+                "method/status and numeric request/upstream timings"
             )
-            print("Static document requests retain numeric request timing only")
+            print("Static requests retain numeric request timing only")
         finally:
             subprocess.run(
                 ["docker", "rm", "--force", container], stdout=subprocess.DEVNULL, check=False
