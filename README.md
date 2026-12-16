@@ -140,32 +140,34 @@ rebuild.
 bundle.
 
 Nginx access logs keep a fixed method and route category, HTTP status, request
-duration in seconds, a safe trace ID for API requests, and a single numeric
-upstream status when available. Nginx creates independent random W3C trace and
-parent IDs for API
-requests and samples 10%, matching the backend's configured sampling rate. It
-replaces any incoming `traceparent` and removes `tracestate` and `baggage` before
-proxying. Sampled backend traces continue through the AI client call, so the
-trace ID in an Nginx access record can be searched in Tempo. Nginx does not emit
-browser or proxy spans.
+duration in seconds, and a single numeric upstream status when available.
 `request_time_s` covers Nginx from the first request byte through the last
 response byte. `upstream_time_s` is included only when Nginx reports one numeric
 upstream response duration; it is omitted for requests without an upstream and
 for multi-attempt values. Neither duration includes browser rendering or time
 before the request reaches the frontend. Both are log fields, not indexed
-labels. Logs omit client addresses, query strings, Referer, arbitrary user
-agents, and request bodies. Unknown methods become `OTHER`. Known SPA and
-API routes keep fixed route templates; every dynamic invitation, assessment,
-report, and user ID is replaced with a constant placeholder such as
-`/invite/:token` or `/api/assessments/:assessmentId`. Unknown paths become
-`/unmatched`. Successful Kubernetes probes retain their bounded `kube-probe`
-identifier so log collection can discard them. Single-page app routes can
-retain their original route template even when Nginx serves `index.html`.
+labels. For `/api/` proxy requests, Nginx replaces any caller-supplied W3C
+`traceparent` with a cryptographically random parent sampled at 10%, and removes
+incoming `tracestate` and `baggage`. The access record contains only the
+generated 32-character `trace_id`, so it can be matched with backend spans; the
+raw `traceparent` is never logged. Other requests have no trace ID. Logs omit
+client addresses, query strings, Referer, arbitrary user agents, and request
+bodies. Unknown methods become `OTHER`. Known SPA and API routes keep fixed
+route templates; every dynamic invitation, assessment, report, and user ID is
+replaced with a constant placeholder such as `/invite/:token` or
+`/api/assessments/:assessmentId`. The `/assessment/result` and
+`/assessment/emergency` page paths are both recorded as `/assessment` because
+those page names reveal outcome or urgency. Their API route, status, and timing
+remain available for operations. Unknown paths become `/unmatched`. Successful
+Kubernetes probes retain their bounded `kube-probe` identifier so log
+collection can discard them. Single-page app routes can retain their route
+template even when Nginx serves `index.html`.
 
-The matching GitOps pipeline validates and retains only numeric timings as log
-fields; it does not index paths or timings as Loki labels. After that GitOps
-update is deployed, the prediction telemetry dashboard shows five-minute p95
-request and upstream timing for the frontend.
+The matching GitOps pipeline must validate and retain the bounded trace ID and
+numeric timings as log fields; it must not index paths, trace IDs, or timings as
+Loki labels. Once that update is deployed, trace IDs can connect frontend access
+records to backend spans, and the prediction telemetry dashboard shows
+five-minute p95 request and upstream timing for the frontend.
 
 Nginx cannot remove request URLs from its built-in HTTP error messages, so the
 image discards those messages. Use access-log status and upstream status to
