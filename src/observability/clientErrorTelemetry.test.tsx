@@ -21,13 +21,18 @@ describe('client error telemetry', () => {
 
   it('uses only fixed route groups and does not expose path identifiers', () => {
     expect(routeGroupForPathname('/')).toBe('PUBLIC');
-    expect(routeGroupForPathname('/invite/random-secret')).toBe('PUBLIC');
+    expect(routeGroupForPathname('/login')).toBe('PUBLIC');
+    expect(routeGroupForPathname('/invite/random-secret')).toBe('ONBOARDING');
+    expect(routeGroupForPathname('/invite/accept')).toBe('ONBOARDING');
+    expect(routeGroupForPathname('/onboarding')).toBe('ONBOARDING');
+    expect(routeGroupForPathname('/account')).toBe('ACCOUNT');
+    expect(routeGroupForPathname('/account/security')).toBe('ACCOUNT');
     expect(routeGroupForPathname('/assessment/result')).toBe('PATIENT');
     expect(routeGroupForPathname('/reports/patient-and-assessment-id')).toBe('PATIENT');
     expect(routeGroupForPathname('/doctor/assessments/private-report')).toBe('DOCTOR');
     expect(routeGroupForPathname('/admin/users/private-user')).toBe('ADMIN');
     expect(routeGroupForPathname('/unexpected/private-value')).toBe('UNKNOWN');
-    expect(routeGroupForPathname('/account')).toBe('UNKNOWN');
+    expect(routeGroupForPathname('/invite/random-secret/details')).toBe('UNKNOWN');
   });
 
   it('classifies standard error classes without reading their messages or names', async () => {
@@ -167,6 +172,9 @@ describe('client error telemetry', () => {
 
     const cases = [
       ['/', 'PUBLIC'],
+      ['/login', 'PUBLIC'],
+      ['/onboarding', 'ONBOARDING'],
+      ['/account', 'ACCOUNT'],
       ['/assessment', 'PATIENT'],
       ['/doctor/assessments', 'DOCTOR'],
       ['/admin/users', 'ADMIN'],
