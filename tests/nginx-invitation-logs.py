@@ -49,7 +49,7 @@ def assert_numeric_timings(line, *, upstream_expected):
 
 
 class TraceCaptureUpstream:
-    """Local synthetic HTTP upstream that records only tracing headers."""
+    """Synthetic upstream that captures incoming trace headers and returns IDs."""
 
     def __init__(self, bind_address):
         self._socket = socket.socket()
@@ -95,11 +95,22 @@ class TraceCaptureUpstream:
                     if key in headers
                 }
                 with self._lock:
-                    self.requests.append((request_line, trace_headers))
+                    if "trace-id-invalid-canary" in request_line:
+                        trace_id = "not-a-valid-trace-id-canary"
+                    elif "trace-id-zero-canary" in request_line:
+                        trace_id = "0" * 32
+                    elif "trace-id-uppercase-canary" in request_line:
+                        trace_id = "A" * 32
+                    elif "trace-id-missing-canary" in request_line:
+                        trace_id = None
+                    else:
+                        trace_id = f"{len(self.requests) + 1:032x}"
+                    self.requests.append((request_line, trace_headers, trace_id))
+                response_headers = b"Content-Length: 0\r\nConnection: close\r\n"
+                if trace_id is not None:
+                    response_headers += f"X-Trace-Id: {trace_id}\r\n".encode("ascii")
                 connection.sendall(
-                    b"HTTP/1.1 502 Bad Gateway\r\n"
-                    b"Content-Length: 0\r\n"
-                    b"Connection: close\r\n\r\n"
+                    b"HTTP/1.1 502 Bad Gateway\r\n" + response_headers + b"\r\n"
                 )
 
     def close(self):
@@ -304,6 +315,10 @@ def main():
                 ("GET", "/api/admin/audit-events?actor=patient-email-canary%40example.test", 502, "/api/admin/audit-events", None),
                 ("GET", "/api/admin/overview", 502, "/api/admin/overview", None),
                 ("GET", "/api/unknown-path-canary?api-query-canary", 502, "/unmatched", None),
+                ("GET", "/api/trace-id-invalid-canary", 502, "/unmatched", None),
+                ("GET", "/api/trace-id-zero-canary", 502, "/unmatched", None),
+                ("GET", "/api/trace-id-uppercase-canary", 502, "/unmatched", None),
+                ("GET", "/api/trace-id-missing-canary", 502, "/unmatched", None),
                 (
                     "CUSTOM-METHOD",
                     "/api/doctor/reports/report-id-canary/review?custom-query-canary",
@@ -315,10 +330,7 @@ def main():
             for method, target, status, _route, body in route_requests:
                 response_headers = request(port, method, target, status, headers, body)
                 if target.startswith("/api/"):
-                    trace_id = response_headers.get("x-trace-id", "")
-                    if not re.fullmatch(r"(?!0{32})[0-9a-f]{32}", trace_id):
-                        raise RuntimeError("API response is missing a valid X-Trace-Id")
-                    response_trace_ids.append(trace_id)
+                    response_trace_ids.append(response_headers.get("x-trace-id", ""))
                     security_headers = {
                         "x-content-type-options",
                         "x-frame-options",
@@ -369,6 +381,9 @@ def main():
                 "method-canary", "CUSTOM-METHOD", "123456789012345",
                 "00-11111111111111111111111111111111-2222222222222222-01",
                 "trace-state-canary", "baggage-canary",
+                "not-a-valid-trace-id-canary",
+                "A" * 32,
+                "0" * 32,
             )
             if any(marker in logs for marker in markers):
                 raise RuntimeError("Synthetic request data appeared in container output")
@@ -392,45 +407,34 @@ def main():
                     f"got {len(captured)}"
                 )
             captured_trace_ids = []
-            captured_sampling = {}
-            for request_line, upstream_headers in captured:
-                match = re.fullmatch(
-                    r"00-([0-9a-f]{32})-([0-9a-f]{16})-(00|01)",
-                    upstream_headers.get("traceparent", ""),
-                )
-                if not match or match[1] == "0" * 32 or match[2] == "0" * 16:
+            for request_line, upstream_headers, upstream_trace_id in captured:
+                if upstream_headers:
                     raise RuntimeError(
-                        f"Synthetic upstream received an invalid traceparent for {request_line!r}"
+                        f"Nginx forwarded caller trace context for {request_line!r}"
                     )
-                if upstream_headers["traceparent"] == headers["traceparent"]:
-                    raise RuntimeError("Nginx forwarded the caller-supplied traceparent")
-                if "tracestate" in upstream_headers or "baggage" in upstream_headers:
-                    raise RuntimeError("Nginx forwarded caller tracestate or baggage")
-                captured_trace_ids.append(match[1])
-                captured_sampling[match[1]] = match[3] == "01"
+                if upstream_trace_id and re.fullmatch(
+                    r"(?!0{32})[0-9a-f]{32}", upstream_trace_id
+                ):
+                    captured_trace_ids.append(upstream_trace_id)
             logged_trace_ids = re.findall(r"\btrace_id=([0-9a-f]{32})\b", logs)
             if sorted(logged_trace_ids) != sorted(captured_trace_ids):
                 raise RuntimeError(
-                    "Nginx access records do not contain exactly the generated API trace IDs"
+                    "Nginx access records do not contain exactly the valid backend trace IDs"
                 )
-            if response_trace_ids != captured_trace_ids:
+            expected_response_trace_ids = [
+                trace_id
+                if trace_id and re.fullmatch(r"(?!0{32})[0-9a-f]{32}", trace_id)
+                else ""
+                for _, _, trace_id in captured
+            ]
+            if response_trace_ids != expected_response_trace_ids:
                 raise RuntimeError(
-                    "API response X-Trace-Id values do not match the upstream trace context"
+                    "API responses do not expose only validated upstream trace IDs"
                 )
             if len(set(captured_trace_ids)) != len(captured_trace_ids):
-                raise RuntimeError("Separate API requests reused a generated trace ID")
-            for line in logs.splitlines():
-                trace_match = re.search(r"\btrace_id=([0-9a-f]{32})\b", line)
-                if trace_match is None:
-                    continue
-                sampled_match = re.search(r"\btrace_sampled=(true|false)\b", line)
-                if sampled_match is None:
-                    raise RuntimeError("API access log is missing its sampling decision")
-                expected_sampled = captured_sampling[trace_match[1]]
-                if (sampled_match[1] == "true") != expected_sampled:
-                    raise RuntimeError(
-                        "API access log sampling decision differs from traceparent"
-                    )
+                raise RuntimeError("Separate backend responses reused a trace ID")
+            if "trace_sampled=" in logs:
+                raise RuntimeError("Nginx access records claim a sampling decision")
             if "traceparent=" in logs or headers["traceparent"] in logs:
                 raise RuntimeError("Raw traceparent appeared in Nginx container output")
             if not any('"GET / HTTP/1.1" 200 ' in line and
@@ -442,8 +446,8 @@ def main():
                 "method/status and numeric request/upstream timings"
             )
             print(
-                f"{api_request_count} API requests used server-generated W3C context; "
-                "only matching trace IDs reached access logs"
+                f"{api_request_count} API requests passed no trace context; "
+                "only validated backend trace IDs reached responses and access logs"
             )
             print("Static requests retain numeric request timing only")
         finally:

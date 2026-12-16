@@ -1,7 +1,6 @@
 js_engine qjs;
 js_import csp_nonce from /etc/nginx/csp_nonce.js;
 js_set $csp_nonce csp_nonce.generate;
-js_set $api_traceparent csp_nonce.generateTraceparent;
 
 # Nginx error logs can include request URLs and cannot use a custom format.
 # Keep emergency startup/process diagnostics. The threshold excludes normal
@@ -60,26 +59,21 @@ map $request_uri $safe_log_uri {
     ~^/api/admin/overview(?:[?].*)?$ /api/admin/overview;
     default /unmatched;
 }
-map $api_traceparent $api_trace_id {
-    default "-";
-    "~^00-(?!0{32})([0-9a-f]{32})-(?!0{16})[0-9a-f]{16}-0[01]$" $1;
-}
-map $api_traceparent $api_response_trace_id {
+map $upstream_http_x_trace_id $api_trace_id {
     default "";
-    "~^00-(?!0{32})([0-9a-f]{32})-(?!0{16})[0-9a-f]{16}-0[01]$" $1;
+    "~^(?!0{32})([0-9a-f]{32})$" $1;
+}
+map $upstream_http_x_trace_id $api_response_trace_id {
+    default "";
+    "~^(?!0{32})[0-9a-f]{32}$" $upstream_http_x_trace_id;
+}
+map $api_trace_id $safe_log_trace_id_suffix {
+    default "";
+    "~^[0-9a-f]{32}$" " trace_id=$api_trace_id";
 }
 map $uri $safe_log_trace_id {
     default "";
-    ~^/api/ " trace_id=$api_trace_id";
-}
-map $api_traceparent $api_trace_sampled {
-    default "";
-    "~^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-01$" " trace_sampled=true";
-    "~^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-00$" " trace_sampled=false";
-}
-map $uri $safe_log_trace_sampled {
-    default "";
-    ~^/api/ $api_trace_sampled;
+    ~^/api/ $safe_log_trace_id_suffix;
 }
 map $request_method $safe_log_method {
     GET GET;
@@ -114,7 +108,7 @@ map $upstream_response_time $safe_log_upstream_time {
 }
 log_format app '- - - [$time_local] '
                '"$safe_log_method $safe_log_uri $safe_log_protocol" '
-               '$status $body_bytes_sent request_time_s=$request_time$safe_log_trace_id$safe_log_trace_sampled '
+               '$status $body_bytes_sent request_time_s=$request_time$safe_log_trace_id '
                '"$safe_log_agent"$safe_log_upstream$safe_log_upstream_time';
 
 server {
@@ -141,9 +135,9 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        # Replace caller trace context with a bounded, server-generated W3C
-        # parent. Do not forward arbitrary trace state or baggage.
-        proxy_set_header traceparent $api_traceparent;
+        # Let the backend create the sampled server root span. Do not pass an
+        # unexported frontend parent or caller-controlled trace context.
+        proxy_set_header traceparent "";
         proxy_set_header tracestate "";
         proxy_set_header baggage "";
         proxy_hide_header X-Trace-Id;
