@@ -255,7 +255,7 @@ jobs:
     - nginx-log-privacy
     - sonarqube
     - owasp
-    uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/container.yml@cdf9227707cf45978069414c9a44e31b8951d8ec # SemVer publisher with strict revision tags
+    uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/container.yml@f898a6128273ef66230854975c30139d052cc9e7 # SemVer publisher with optional Docker Hub authentication
     permissions:
       contents: read
       packages: write
