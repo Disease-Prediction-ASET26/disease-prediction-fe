@@ -16,7 +16,7 @@ jobs:
   cleanup:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
       }}
-    uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/preview-cleanup.yml@aeed2f2a56af2c9e3935cecd6c66e761de546857 # SemVer preview tag cleanup
+    uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/preview-cleanup.yml@c6c1ab24c39b889a79762abcbbc69179cce3c04d # SemVer preview tag cleanup
     permissions:
       contents: read
       packages: write

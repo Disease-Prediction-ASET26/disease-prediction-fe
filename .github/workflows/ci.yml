@@ -236,7 +236,7 @@ jobs:
     - nginx-log-privacy
     - sonarqube
     - owasp
-    uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/container.yml@a65b68afb7c633b7fa814d12be4ac4b88081429a # automatic SemVer publisher
+    uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/container.yml@c6c1ab24c39b889a79762abcbbc69179cce3c04d # SemVer publisher with strict revision tags
     permissions:
       contents: read
       packages: write
@@ -252,7 +252,7 @@ jobs:
     if: ${{ !cancelled() && needs.containerize.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.containerize.outputs.release-tag != '' || needs.containerize.outputs.baseline-tag != '') }}
     needs:
       - containerize
-    uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/release-tag.yml@a65b68afb7c633b7fa814d12be4ac4b88081429a # automatic production tags
+    uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/release-tag.yml@c6c1ab24c39b889a79762abcbbc69179cce3c04d # automatic production tags
     permissions:
       contents: write
     with:
