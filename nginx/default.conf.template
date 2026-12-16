@@ -1,11 +1,35 @@
 js_engine qjs;
 js_import csp_nonce from /etc/nginx/csp_nonce.js;
+js_import trace_context from /etc/nginx/trace_context.js;
 js_set $csp_nonce csp_nonce.generate;
 
-# Nginx error logs can include request URLs and cannot use a custom format.
-# Keep process/startup errors in the main log, but discard HTTP-context errors.
-# The access log below keeps bounded status and numeric duration fields instead.
-error_log /dev/null emerg;
+# Nginx error logs cannot use a custom format and may include request URLs.
+# Emit only emergencies; request failures use the sanitized access record below.
+error_log /dev/stderr emerg;
+
+# Generate independent, non-zero W3C IDs for API requests. Keep the
+# parent-based sampling rate aligned with the backend's 10% setting.
+js_set $generated_trace_ids trace_context.generate;
+split_clients "$generated_trace_ids" $trace_flags {
+    10% "01";
+    * "00";
+}
+map $generated_trace_ids $generated_traceparent {
+    "~^([0-9a-f]{32}):([0-9a-f]{16})$" "00-$1-$2-$trace_flags";
+    default "";
+}
+map $generated_trace_ids $generated_trace_id {
+    "~^([0-9a-f]{32}):[0-9a-f]{16}$" $1;
+    default "-";
+}
+map $request_uri $safe_traceparent {
+    ~^/api/ $generated_traceparent;
+    default "";
+}
+map $request_uri $safe_log_trace_id {
+    ~^/api/ $generated_trace_id;
+    default "-";
+}
 
 # Use the original request URI because SPA fallback rewrites $uri to /index.html.
 # Match the optional query only to classify the route; never copy it to the log.
@@ -91,6 +115,7 @@ map $upstream_response_time $safe_log_upstream_time {
 log_format app '- - - [$time_local] '
                '"$safe_log_method $safe_log_uri $safe_log_protocol" '
                '$status $body_bytes_sent request_time_s=$request_time '
+               'trace_id=$safe_log_trace_id '
                '"$safe_log_agent"$safe_log_upstream$safe_log_upstream_time';
 
 server {
@@ -117,6 +142,9 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header traceparent $safe_traceparent;
+        proxy_set_header tracestate "";
+        proxy_set_header baggage "";
     }
 
     location ~* \.(?:css|js|map|woff2|png|svg|ico)$ {

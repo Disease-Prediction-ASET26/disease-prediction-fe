@@ -8,7 +8,10 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 
 def request(port, method, target, expected_status, headers=None, body=None):
@@ -45,22 +48,90 @@ def assert_numeric_timings(line, *, upstream_expected):
         raise RuntimeError("Non-proxied access record unexpectedly has an upstream status")
 
 
+def trace_id_from(line):
+    match = re.search(r"\btrace_id=([0-9a-f]{32})(?: |$)", line)
+    if match is None:
+        raise RuntimeError("API access record is missing a safe W3C trace ID")
+    return match.group(1)
+
+
+def check_trace_context_config():
+    config = (Path(__file__).resolve().parents[1] / "nginx/default.conf.template").read_text()
+    if "error_log /dev/stderr emerg;" not in config:
+        raise RuntimeError("Nginx must expose only emergency errors without request data")
+    if "error_log /dev/null" in config:
+        raise RuntimeError("Nginx emergency startup errors must reach container logs")
+    for required in (
+        'js_import trace_context from /etc/nginx/trace_context.js;',
+        'js_set $generated_trace_ids trace_context.generate;',
+        'split_clients "$generated_trace_ids" $trace_flags',
+        '10% "01";',
+        '* "00";',
+        '"~^([0-9a-f]{32}):([0-9a-f]{16})$" "00-$1-$2-$trace_flags";',
+        'proxy_set_header traceparent $safe_traceparent;',
+        'proxy_set_header tracestate "";',
+        'proxy_set_header baggage "";',
+    ):
+        if required not in config:
+            raise RuntimeError(f"Nginx trace context config is missing {required}")
+    trace_context = (Path(__file__).resolve().parents[1] / "nginx/trace_context.js").read_text()
+    if "crypto.getRandomValues" not in trace_context or "^0{32}$" not in trace_context or "^0{16}$" not in trace_context:
+        raise RuntimeError("Nginx trace IDs must be random and reject all-zero identifiers")
+
+
+class TraceCaptureHandler(BaseHTTPRequestHandler):
+    def _respond(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        if length:
+            self.rfile.read(length)
+        self.server.trace_contexts.append(
+            {
+                "traceparent": self.headers.get("traceparent"),
+                "tracestate": self.headers.get("tracestate"),
+                "baggage": self.headers.get("baggage"),
+            }
+        )
+        self.send_response(502)
+        self.end_headers()
+
+    do_GET = _respond
+    do_POST = _respond
+    do_OPTIONS = _respond
+
+    def log_message(self, _format, *_args):
+        pass
+
+
+setattr(TraceCaptureHandler, "do_CUSTOM-METHOD", TraceCaptureHandler._respond)
+
+
 def main():
     image = sys.argv[1] if len(sys.argv) > 1 else "pocket-doc-invitation-log-test"
+    check_trace_context_config()
     # A real directory without an index makes Nginx return 403 and normally log
     # the complete filesystem path in its error log.
     with tempfile.TemporaryDirectory(prefix="frontend-logs-") as directory:
         os.chmod(directory, 0o755)
-        container = subprocess.check_output(
-            [
-                "docker", "run", "--detach", "--rm", "--publish", "127.0.0.1::8080",
-                "--env", "API_UPSTREAM=http://127.0.0.1:9",
-                "--mount", f"type=bind,src={directory},dst=/usr/share/nginx/html/private-directory-canary,readonly",
-                image,
-            ],
+        bridge_gateway = subprocess.check_output(
+            ["docker", "network", "inspect", "bridge", "--format", "{{(index .IPAM.Config 0).Gateway}}"],
             text=True,
         ).strip()
+        upstream = ThreadingHTTPServer((bridge_gateway, 0), TraceCaptureHandler)
+        upstream.trace_contexts = []
+        upstream_thread = threading.Thread(target=upstream.serve_forever, daemon=True)
+        upstream_thread.start()
+        container = None
         try:
+            container = subprocess.check_output(
+                [
+                    "docker", "run", "--detach", "--rm", "--publish", "127.0.0.1::8080",
+                    "--add-host", "host.docker.internal:host-gateway",
+                    "--env", f"API_UPSTREAM=http://host.docker.internal:{upstream.server_port}",
+                    "--mount", f"type=bind,src={directory},dst=/usr/share/nginx/html/private-directory-canary,readonly",
+                    image,
+                ],
+                text=True,
+            ).strip()
             port_output = subprocess.check_output(
                 ["docker", "port", container, "8080/tcp"], text=True
             ).strip()
@@ -78,6 +149,9 @@ def main():
                 "Referer": "https://example.test/invite/referer-canary",
                 "Authorization": "Bearer auth-canary",
                 "User-Agent": "agent-canary",
+                "traceparent": "00-" + "0" * 32 + "-" + "0" * 16 + "-01",
+                "tracestate": "private-tracestate-canary",
+                "baggage": "email=patient-email-canary",
             }
             route_requests = [
                 # SPA route templates preserve useful categories without values
@@ -223,8 +297,13 @@ def main():
             for method, target, status, _route, body in route_requests:
                 request(port, method, target, status, headers, body)
 
-            # Port 9 has no listener, so proxy failures exercise numeric upstream
-            # timings without exposing Nginx's normal raw upstream error message.
+            # Ensure the sampled trace flag appears at the configured low rate,
+            # while every proxied request replaces untrusted incoming context.
+            for _ in range(300):
+                request(port, "GET", "/api/me", 502, headers)
+
+            # The synthetic upstream returns 502 so timing remains numeric without
+            # exposing a real upstream error message or response body.
             request(port, "GET", "/", 200, {"User-Agent": "kube-probe/1.33"})
             request(port, "GET", "/", 200, {"User-Agent": "kube-probe/123456789012345.1"})
             malformed_request(
@@ -254,6 +333,7 @@ def main():
                 "api-query-canary", "custom-query-canary", "malformed-path-canary",
                 "malformed-query-canary", "malformed-header-canary", "malformed-method-path-canary",
                 "method-canary", "CUSTOM-METHOD", "123456789012345",
+                "private-tracestate-canary", "private-baggage-canary",
             )
             if any(marker in logs for marker in markers):
                 raise RuntimeError("Synthetic request data appeared in container output")
@@ -267,9 +347,40 @@ def main():
                 if status == 502 and "upstream_status=502" not in matching_lines[0]:
                     raise RuntimeError("Proxied failure is missing its numeric upstream status")
                 assert_numeric_timings(matching_lines[0], upstream_expected=status == 502)
+                if route.startswith("/api/"):
+                    trace_id_from(matching_lines[0])
             if not any('"GET / HTTP/1.1" 200 ' in line and
                        '"kube-probe/1.33"' in line for line in logs.splitlines()):
                 raise RuntimeError("Expected successful probe log is missing")
+            api_lines = [
+                line
+                for line in logs.splitlines()
+                if re.search(r"\btrace_id=[0-9a-f]{32}(?: |$)", line)
+            ]
+            logged_trace_ids = [trace_id_from(line) for line in api_lines]
+            captured_ids = set()
+            sampled = 0
+            for context in upstream.trace_contexts:
+                match = re.fullmatch(
+                    r"00-([0-9a-f]{32})-([0-9a-f]{16})-(00|01)",
+                    context["traceparent"] or "",
+                )
+                if match is None:
+                    raise RuntimeError("Proxy did not send a valid W3C traceparent")
+                if match.group(1) == "0" * 32 or match.group(2) == "0" * 16:
+                    raise RuntimeError("W3C traceparent contains an all-zero identifier")
+                if context["tracestate"] or context["baggage"]:
+                    raise RuntimeError("Untrusted trace state or baggage reached the API")
+                captured_ids.add(match.group(1))
+                sampled += match.group(3) == "01"
+            if not sampled:
+                raise RuntimeError("No request was sampled for trace verification")
+            if len(upstream.trace_contexts) != len(api_lines):
+                raise RuntimeError("API access logs do not match proxied requests")
+            if len(captured_ids) != len(upstream.trace_contexts):
+                raise RuntimeError("Nginx reused a trace ID for multiple API requests")
+            if set(logged_trace_ids) != captured_ids:
+                raise RuntimeError("Nginx logs and proxy headers use different trace IDs")
             print("Synthetic request data is absent from Nginx container output")
             print(
                 f"{len(route_requests)} fixed SPA/API route templates retain bounded "
@@ -277,9 +388,15 @@ def main():
             )
             print("Static requests retain numeric request timing only")
         finally:
-            subprocess.run(
-                ["docker", "rm", "--force", container], stdout=subprocess.DEVNULL, check=False
-            )
+            if container is not None:
+                subprocess.run(
+                    ["docker", "rm", "--force", container],
+                    stdout=subprocess.DEVNULL,
+                    check=False,
+                )
+            upstream.shutdown()
+            upstream.server_close()
+            upstream_thread.join(timeout=2)
 
         # A bad Nginx configuration must still fail with a visible startup error.
         startup = subprocess.run(

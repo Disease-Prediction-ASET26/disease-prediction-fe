@@ -140,7 +140,14 @@ rebuild.
 bundle.
 
 Nginx access logs keep a fixed method and route category, HTTP status, request
-duration in seconds, and a single numeric upstream status when available.
+duration in seconds, a safe trace ID for API requests, and a single numeric
+upstream status when available. Nginx creates independent random W3C trace and
+parent IDs for API
+requests and samples 10%, matching the backend's configured sampling rate. It
+replaces any incoming `traceparent` and removes `tracestate` and `baggage` before
+proxying. Sampled backend traces continue through the AI client call, so the
+trace ID in an Nginx access record can be searched in Tempo. Nginx does not emit
+browser or proxy spans.
 `request_time_s` covers Nginx from the first request byte through the last
 response byte. `upstream_time_s` is included only when Nginx reports one numeric
 upstream response duration; it is omitted for requests without an upstream and
