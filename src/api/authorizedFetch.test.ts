@@ -40,6 +40,27 @@ describe('createAuthorizedFetch', () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
+  it('reports only 5xx API responses and excludes the client telemetry endpoint', async () => {
+    let responseStatus = 500;
+    const fetchFn = vi.fn<typeof fetch>(() =>
+      Promise.resolve(new Response(null, { status: responseStatus })),
+    );
+    const onApiServerError = vi.fn();
+    const authorizedFetch = createAuthorizedFetch(() => 't', vi.fn(), fetchFn, onApiServerError);
+
+    await authorizedFetch('/api/assessments?private=value');
+    expect(onApiServerError).toHaveBeenCalledTimes(1);
+
+    await authorizedFetch(new URL('https://api.example.test/api/telemetry/client-errors?debug=1'));
+    expect(onApiServerError).toHaveBeenCalledTimes(1);
+
+    responseStatus = 404;
+    await authorizedFetch('/api/me');
+    responseStatus = 599;
+    await authorizedFetch(new Request('https://api.example.test/api/me'));
+    expect(onApiServerError).toHaveBeenCalledTimes(2);
+  });
+
   it('awaits an async token getter before sending (fixes the post-login token race)', async () => {
     const fetchFn = vi.fn<typeof fetch>(ok);
     // The token is not ready synchronously; it resolves on the next tick.

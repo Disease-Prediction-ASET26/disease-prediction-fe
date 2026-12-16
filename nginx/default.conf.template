@@ -64,6 +64,10 @@ map $api_traceparent $api_trace_id {
     default "-";
     "~^00-(?!0{32})([0-9a-f]{32})-(?!0{16})[0-9a-f]{16}-0[01]$" $1;
 }
+map $api_traceparent $api_response_trace_id {
+    default "";
+    "~^00-(?!0{32})([0-9a-f]{32})-(?!0{16})[0-9a-f]{16}-0[01]$" $1;
+}
 map $uri $safe_log_trace_id {
     default "";
     ~^/api/ " trace_id=$api_trace_id";
@@ -142,6 +146,15 @@ server {
         proxy_set_header traceparent $api_traceparent;
         proxy_set_header tracestate "";
         proxy_set_header baggage "";
+        proxy_hide_header X-Trace-Id;
+
+        # A location-level add_header replaces inherited server-level headers,
+        # so repeat the security headers while exposing only the validated ID.
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header ${CSP_HEADER_NAME} "default-src 'self'; script-src 'self' 'nonce-$csp_nonce'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ${CSP_HANKO_ORIGIN}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+        add_header X-Trace-Id $api_response_trace_id always;
     }
 
     location ~* \.(?:css|js|map|woff2|png|svg|ico)$ {

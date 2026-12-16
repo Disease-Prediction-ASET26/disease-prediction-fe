@@ -39,7 +39,13 @@ function ApiClientsProvider({
   const { client, handleUnauthorized, status } = useAuth();
   const baseUrl = resolveApiBaseUrl();
   const authorizedFetch = useMemo(
-    () => createAuthorizedFetch(() => client.waitForSessionToken(), handleUnauthorized, fetchFn),
+    () =>
+      createAuthorizedFetch(
+        () => client.waitForSessionToken(),
+        handleUnauthorized,
+        fetchFn,
+        (response) => clientErrorTelemetry.reportApiServerError(response.headers.get('X-Trace-Id')),
+      ),
     [client, handleUnauthorized, fetchFn],
   );
   useEffect(() => {
