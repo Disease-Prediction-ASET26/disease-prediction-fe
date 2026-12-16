@@ -1,20 +1,85 @@
 js_engine qjs;
 js_import csp_nonce from /etc/nginx/csp_nonce.js;
+js_import trace_context from /etc/nginx/trace_context.js;
 js_set $csp_nonce csp_nonce.generate;
 
-# Nginx error logs can include request URLs and cannot use a custom format.
-# Keep process/startup errors in the main log, but discard HTTP-context errors.
-# The access log below keeps bounded status and numeric duration fields instead.
-error_log /dev/null emerg;
+# Nginx error logs cannot use a custom format and may include request URLs.
+# Emit only emergencies; request failures use the sanitized access record below.
+error_log /dev/stderr emerg;
 
-# Do not log request-controlled text. Keep only fixed route categories, methods,
-# and successful probe identifiers; invitation tokens may be in the path.
-map $uri $safe_log_uri {
-    ~*^/invite/ /invite/[redacted];
-    ~^/api/ /api/[redacted];
-    / /;
-    /index.html /index.html;
-    default /[redacted];
+# Generate independent, non-zero W3C IDs for API requests. Keep the
+# parent-based sampling rate aligned with the backend's 10% setting.
+js_set $generated_trace_ids trace_context.generate;
+split_clients "$generated_trace_ids" $trace_flags {
+    10% "01";
+    * "00";
+}
+map $generated_trace_ids $generated_traceparent {
+    "~^([0-9a-f]{32}):([0-9a-f]{16})$" "00-$1-$2-$trace_flags";
+    default "";
+}
+map $generated_trace_ids $generated_trace_id {
+    "~^([0-9a-f]{32}):[0-9a-f]{16}$" $1;
+    default "-";
+}
+map $request_uri $safe_traceparent {
+    ~^/api/ $generated_traceparent;
+    default "";
+}
+map $request_uri $safe_log_trace_id {
+    ~^/api/ $generated_trace_id;
+    default "-";
+}
+
+# Use the original request URI because SPA fallback rewrites $uri to /index.html.
+# Match the optional query only to classify the route; never copy it to the log.
+# All output values below are fixed templates, including every dynamic segment.
+map $request_uri $safe_log_uri {
+    ~^/(?:[?].*)?$ /;
+    ~^/index[.]html(?:[?].*)?$ /index.html;
+    ~^/login(?:[?].*)?$ /login;
+    ~^/onboarding(?:[?].*)?$ /onboarding;
+    ~^/account(?:[?].*)?$ /account;
+    ~^/assessment(?:[?].*)?$ /assessment;
+    ~^/assessment/result(?:[?].*)?$ /assessment/result;
+    ~^/assessment/emergency(?:[?].*)?$ /assessment/emergency;
+    ~^/reports(?:[?].*)?$ /reports;
+    ~^/reports/[^/?]+(?:[?].*)?$ /reports/:assessmentId;
+    ~^/appointments(?:[?].*)?$ /appointments;
+    ~^/doctor/assessments(?:[?].*)?$ /doctor/assessments;
+    ~^/doctor/assessments/[^/?]+(?:[?].*)?$ /doctor/assessments/:reportId;
+    ~^/doctor/schedule(?:[?].*)?$ /doctor/schedule;
+    ~^/doctor/profile(?:[?].*)?$ /doctor/profile;
+    ~^/admin/invitations(?:[?].*)?$ /admin/invitations;
+    ~^/admin/doctors(?:[?].*)?$ /admin/doctors;
+    ~^/admin/users(?:[?].*)?$ /admin/users;
+    ~^/admin/model(?:[?].*)?$ /admin/model;
+    ~^/admin/audit(?:[?].*)?$ /admin/audit;
+    ~^/invite/accept(?:[?].*)?$ /invite/accept;
+    ~^/invite/[^/?]+(?:[?].*)?$ /invite/:token;
+
+    ~^/api/assessments(?:[?].*)?$ /api/assessments;
+    ~^/api/assessments/followup(?:[?].*)?$ /api/assessments/followup;
+    ~^/api/assessments/[^/?]+/report/send(?:[?].*)?$ /api/assessments/:assessmentId/report/send;
+    ~^/api/assessments/[^/?]+(?:[?].*)?$ /api/assessments/:assessmentId;
+    ~^/api/me(?:[?].*)?$ /api/me;
+    ~^/api/me/consents(?:[?].*)?$ /api/me/consents;
+    ~^/api/me/invitation(?:[?].*)?$ /api/me/invitation;
+    ~^/api/invitations/lookup(?:[?].*)?$ /api/invitations/lookup;
+    ~^/api/doctor/reports(?:[?].*)?$ /api/doctor/reports;
+    ~^/api/doctor/reports/[^/?]+/review(?:[?].*)?$ /api/doctor/reports/:reportId/review;
+    ~^/api/doctor/reports/[^/?]+(?:[?].*)?$ /api/doctor/reports/:reportId;
+    ~^/api/admin/invitations(?:[?].*)?$ /api/admin/invitations;
+    ~^/api/admin/invitations/[^/?]+/resend(?:[?].*)?$ /api/admin/invitations/:invitationId/resend;
+    ~^/api/admin/invitations/[^/?]+/revoke(?:[?].*)?$ /api/admin/invitations/:invitationId/revoke;
+    ~^/api/admin/users(?:[?].*)?$ /api/admin/users;
+    ~^/api/admin/users/[^/?]+/deactivate(?:[?].*)?$ /api/admin/users/:userId/deactivate;
+    ~^/api/admin/users/[^/?]+/reactivate(?:[?].*)?$ /api/admin/users/:userId/reactivate;
+    ~^/api/admin/doctors(?:[?].*)?$ /api/admin/doctors;
+    ~^/api/admin/doctors/[^/?]+/verify(?:[?].*)?$ /api/admin/doctors/:userId/verify;
+    ~^/api/admin/audit-events(?:[?].*)?$ /api/admin/audit-events;
+    ~^/api/admin/overview(?:[?].*)?$ /api/admin/overview;
+    default /unmatched;
 }
 map $request_method $safe_log_method {
     GET GET;
@@ -50,6 +115,7 @@ map $upstream_response_time $safe_log_upstream_time {
 log_format app '- - - [$time_local] '
                '"$safe_log_method $safe_log_uri $safe_log_protocol" '
                '$status $body_bytes_sent request_time_s=$request_time '
+               'trace_id=$safe_log_trace_id '
                '"$safe_log_agent"$safe_log_upstream$safe_log_upstream_time';
 
 server {
@@ -76,6 +142,9 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header traceparent $safe_traceparent;
+        proxy_set_header tracestate "";
+        proxy_set_header baggage "";
     }
 
     location ~* \.(?:css|js|map|woff2|png|svg|ico)$ {

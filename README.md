@@ -140,17 +140,27 @@ rebuild.
 bundle.
 
 Nginx access logs keep a fixed method and route category, HTTP status, request
-duration in seconds, and a single numeric upstream status when available.
+duration in seconds, a safe trace ID for API requests, and a single numeric
+upstream status when available. Nginx creates independent random W3C trace and
+parent IDs for API
+requests and samples 10%, matching the backend's configured sampling rate. It
+replaces any incoming `traceparent` and removes `tracestate` and `baggage` before
+proxying. Sampled backend traces continue through the AI client call, so the
+trace ID in an Nginx access record can be searched in Tempo. Nginx does not emit
+browser or proxy spans.
 `request_time_s` covers Nginx from the first request byte through the last
 response byte. `upstream_time_s` is included only when Nginx reports one numeric
 upstream response duration; it is omitted for requests without an upstream and
 for multi-attempt values. Neither duration includes browser rendering or time
 before the request reaches the frontend. Both are log fields, not indexed
-labels. Logs also omit client addresses, query strings, Referer, and arbitrary
-user agents. Unknown methods become `OTHER`; paths outside the fixed
-categories become `/[redacted]`. Successful Kubernetes probes retain their
-bounded `kube-probe` identifier so log collection can discard them. Single-page
-app routes can appear as `/index.html` after internal routing.
+labels. Logs omit client addresses, query strings, Referer, arbitrary user
+agents, and request bodies. Unknown methods become `OTHER`. Known SPA and
+API routes keep fixed route templates; every dynamic invitation, assessment,
+report, and user ID is replaced with a constant placeholder such as
+`/invite/:token` or `/api/assessments/:assessmentId`. Unknown paths become
+`/unmatched`. Successful Kubernetes probes retain their bounded `kube-probe`
+identifier so log collection can discard them. Single-page app routes can
+retain their original route template even when Nginx serves `index.html`.
 
 The matching GitOps pipeline validates and retains only numeric timings as log
 fields; it does not index paths or timings as Loki labels. After that GitOps
