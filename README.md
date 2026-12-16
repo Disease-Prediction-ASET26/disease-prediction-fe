@@ -54,6 +54,26 @@ Hanko Elements stores its session token in a JavaScript-readable cookie on the a
 app can send it to the backend. An injected script could read this token. A backend session with
 an HttpOnly cookie would need changes to the authentication flow and CSRF protection.
 
+## Client runtime error telemetry
+
+When `AuthContext` reports an authenticated session, the app sends bounded React root, browser,
+and API server errors to `POST /api/telemetry/client-errors` through the same Bearer-authenticated
+fetch wrapper as other API calls. The JSON body contains `kind`, `error_type`, and `route_group`,
+plus `failed_trace_id` only for an API 5xx response with a valid trace ID. Event kinds, error types,
+and route groups come from fixed lists in
+[`clientErrorTelemetry.ts`](src/observability/clientErrorTelemetry.ts). The client never sends an
+error message, stack or component stack, raw URL or query, request body, DOM content, or browser
+error text. API errors are reported only for HTTP 5xx responses; the telemetry endpoint is excluded
+to prevent recursion. The frontend accepts `X-Trace-Id` only when it is exactly 32 lowercase hex
+characters and not all zero. It sends no cookies or referrer. Error reports are best effort: failed
+requests are dropped without retry, repeated kind/type/route/trace combinations are deduplicated for
+60 seconds, and at most 20 reports are attempted per loaded page session. `route_group` is one of
+`PUBLIC`,
+`ONBOARDING`, `ACCOUNT`, `PATIENT`, `DOCTOR`, `ADMIN`, or `UNKNOWN`; invite tokens and other
+path values are never sent. No telemetry SDK is loaded. The paired
+backend route must be available before enabling this client in a deployment; until then the app
+drops the failed report without affecting the user interface.
+
 For local development, start the backend's Docker Compose stack (`disease-prediction-be`,
 `docker compose up -d`). It runs Hanko on `http://localhost:8100`, the default here, and Mailpit
 on `http://localhost:8025`, where the sign-in passcodes arrive. Passkeys work on
@@ -149,7 +169,9 @@ before the request reaches the frontend. Both are log fields, not indexed
 labels. For `/api/` proxy requests, Nginx replaces any caller-supplied W3C
 `traceparent` with a cryptographically random parent sampled at 10%, and removes
 incoming `tracestate` and `baggage`. The access record contains only the
-generated 32-character `trace_id` and a fixed `trace_sampled=true|false` value.
+generated 32-character `trace_id` and a fixed `trace_sampled=true|false` value. API responses also
+return that validated ID in `X-Trace-Id`, while retaining the security headers, so a bounded browser
+5xx event can link to the same backend trace. Trace IDs stay out of metric labels.
 Only sampled trace IDs are expected to have a Tempo trace; the raw
 `traceparent` is never logged. Other requests have no trace ID or sampling
 field. Logs omit
@@ -163,7 +185,9 @@ those page names reveal outcome or urgency. Their API route, status, and timing
 remain available for operations. Unknown paths become `/unmatched`. Successful
 Kubernetes probes retain their bounded `kube-probe` identifier so log
 collection can discard them. Single-page app routes can retain their route
-template even when Nginx serves `index.html`.
+template even when Nginx serves `index.html`. Browser error reports retain the
+fixed `/api/telemetry/client-errors` endpoint; their request bodies are never
+logged.
 
 The matching GitOps pipeline must validate and retain the bounded trace ID,
 sampling decision, and numeric timings as log fields; it must not index paths,

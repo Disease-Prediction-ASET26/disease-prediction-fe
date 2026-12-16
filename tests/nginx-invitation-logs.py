@@ -21,6 +21,7 @@ def request(port, method, target, expected_status, headers=None, body=None):
         response.read()
         if response.status != expected_status:
             raise RuntimeError(f"Expected HTTP {expected_status}, got {response.status}")
+        return {name.lower(): value for name, value in response.getheaders()}
     finally:
         connection.close()
 
@@ -162,6 +163,7 @@ def main():
                 "tracestate": "private=trace-state-canary",
                 "baggage": "private=baggage-canary",
             }
+            response_trace_ids = []
             route_requests = [
                 # SPA route templates preserve useful categories without values
                 # from dynamic report or invitation path segments.
@@ -238,6 +240,13 @@ def main():
                 ("GET", "/api/me", 502, "/api/me", None),
                 ("POST", "/api/me/consents", 502, "/api/me/consents", None),
                 ("POST", "/api/me/invitation", 502, "/api/me/invitation", b'{"token":"invitation-body-canary"}'),
+                (
+                    "POST",
+                    "/api/telemetry/client-errors?email=telemetry-email-canary%40example.test&debug=telemetry-query-canary",
+                    502,
+                    "/api/telemetry/client-errors",
+                    b'{"kind":"react_error","error_type":"ReferenceError","route_group":"assessment","message":"telemetry-error-canary","stack":"telemetry-stack-canary","name":"telemetry-name-canary","symptoms":["telemetry-medical-canary"]}',
+                ),
                 ("POST", "/api/invitations/lookup", 502, "/api/invitations/lookup", b'{"token":"invitation-body-canary"}'),
                 ("GET", "/api/doctor/reports", 502, "/api/doctor/reports", None),
                 (
@@ -304,7 +313,26 @@ def main():
                 ),
             ]
             for method, target, status, _route, body in route_requests:
-                request(port, method, target, status, headers, body)
+                response_headers = request(port, method, target, status, headers, body)
+                if target.startswith("/api/"):
+                    trace_id = response_headers.get("x-trace-id", "")
+                    if not re.fullmatch(r"(?!0{32})[0-9a-f]{32}", trace_id):
+                        raise RuntimeError("API response is missing a valid X-Trace-Id")
+                    response_trace_ids.append(trace_id)
+                    security_headers = {
+                        "x-content-type-options",
+                        "x-frame-options",
+                        "referrer-policy",
+                    }
+                    if not security_headers.issubset(response_headers):
+                        raise RuntimeError("API response is missing an inherited security header")
+                    if not {
+                        "content-security-policy",
+                        "content-security-policy-report-only",
+                    }.intersection(response_headers):
+                        raise RuntimeError("API response is missing its Content Security Policy")
+                elif "x-trace-id" in response_headers:
+                    raise RuntimeError("A non-API response unexpectedly exposed X-Trace-Id")
 
             # Probes still retain their bounded user agent, while malformed
             # requests exercise Nginx's parser without exposing raw error text.
@@ -335,6 +363,8 @@ def main():
                 "patient-name-canary", "patient-email-canary", "medical-free-text-canary",
                 "invitation-id-canary", "invitation-body-canary", "user-id-canary",
                 "api-query-canary", "custom-query-canary", "malformed-path-canary",
+                "telemetry-email-canary", "telemetry-query-canary", "telemetry-error-canary",
+                "telemetry-stack-canary", "telemetry-name-canary", "telemetry-medical-canary",
                 "malformed-query-canary", "malformed-header-canary", "malformed-method-path-canary",
                 "method-canary", "CUSTOM-METHOD", "123456789012345",
                 "00-11111111111111111111111111111111-2222222222222222-01",
@@ -382,6 +412,10 @@ def main():
             if sorted(logged_trace_ids) != sorted(captured_trace_ids):
                 raise RuntimeError(
                     "Nginx access records do not contain exactly the generated API trace IDs"
+                )
+            if response_trace_ids != captured_trace_ids:
+                raise RuntimeError(
+                    "API response X-Trace-Id values do not match the upstream trace context"
                 )
             if len(set(captured_trace_ids)) != len(captured_trace_ids):
                 raise RuntimeError("Separate API requests reused a generated trace ID")

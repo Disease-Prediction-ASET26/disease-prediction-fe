@@ -1,6 +1,20 @@
 /** Returns the current session token. May be async so the caller can await SDK hydration. */
 export type TokenGetter = () => string | null | Promise<string | null>;
 
+export type ApiServerErrorHandler = (response: Response) => void;
+
+const CLIENT_ERROR_TELEMETRY_PATH = '/api/telemetry/client-errors';
+
+function requestPath(input: RequestInfo | URL): string | null {
+  try {
+    const rawUrl =
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    return new URL(rawUrl, 'http://localhost').pathname;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Wraps `fetch` so every backend call carries the Hanko session token as `Authorization: Bearer`
  * (MDD Iteration 6). A 401 means the backend no longer accepts the session, so `onUnauthorized`
@@ -17,6 +31,7 @@ export function createAuthorizedFetch(
   getToken: TokenGetter,
   onUnauthorized: () => void,
   fetchFn: typeof fetch = (...args) => fetch(...args),
+  onApiServerError?: ApiServerErrorHandler,
 ): typeof fetch {
   return async (input, init) => {
     const headers = new Headers(init?.headers);
@@ -24,6 +39,17 @@ export function createAuthorizedFetch(
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const response = await fetchFn(input, { ...init, headers });
     if (response.status === 401) onUnauthorized();
+    if (
+      response.status >= 500 &&
+      response.status < 600 &&
+      requestPath(input) !== CLIENT_ERROR_TELEMETRY_PATH
+    ) {
+      try {
+        onApiServerError?.(response);
+      } catch {
+        // Observability must not change the result of an API request.
+      }
+    }
     return response;
   };
 }
