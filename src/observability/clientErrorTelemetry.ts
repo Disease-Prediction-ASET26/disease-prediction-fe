@@ -30,6 +30,8 @@ export type ClientErrorType = (typeof CLIENT_ERROR_TYPES)[number];
 
 export const CLIENT_ERROR_ROUTE_GROUPS = [
   'PUBLIC',
+  'ONBOARDING',
+  'ACCOUNT',
   'PATIENT',
   'DOCTOR',
   'ADMIN',
@@ -52,8 +54,14 @@ export function routeGroupForPathname(pathname: string): ClientErrorRouteGroup {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/' || path === '/login') return 'PUBLIC';
 
-  if (path === '/invite/accept') return 'UNKNOWN';
-  if (path.startsWith('/invite/') && !path.slice('/invite/'.length).includes('/')) return 'PUBLIC';
+  if (
+    path === '/onboarding' ||
+    path === '/invite/accept' ||
+    (path.startsWith('/invite/') && !path.slice('/invite/'.length).includes('/'))
+  ) {
+    return 'ONBOARDING';
+  }
+  if (path === '/account' || path.startsWith('/account/')) return 'ACCOUNT';
 
   if (
     path === '/assessment' ||

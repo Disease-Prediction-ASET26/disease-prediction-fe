@@ -64,7 +64,9 @@ Their values come from fixed lists in
 error message, stack or component stack, raw URL or query, request body, DOM content, or browser
 error text. It sends no cookies or referrer. Error reports are best effort: failed requests are
 dropped without retry, identical kind/type/route combinations are deduplicated for 60 seconds, and
-at most 20 reports are attempted per loaded page session. No telemetry SDK is loaded. The paired
+at most 20 reports are attempted per loaded page session. `route_group` is one of `PUBLIC`,
+`ONBOARDING`, `ACCOUNT`, `PATIENT`, `DOCTOR`, `ADMIN`, or `UNKNOWN`; invite tokens and other
+path values are never sent. No telemetry SDK is loaded. The paired
 backend route must be available before enabling this client in a deployment; until then the app
 drops the failed report without affecting the user interface.
 
