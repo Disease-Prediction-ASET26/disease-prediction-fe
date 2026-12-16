@@ -11,15 +11,10 @@ function randomHex(length) {
   }
 }
 
-function shouldSample(randomValue) {
-  return randomValue / 0x100000000 < 0.1;
-}
-
 function generateTraceparent() {
   const traceId = randomHex(16);
   const parentId = randomHex(8);
-  const sample = shouldSample(crypto.getRandomValues(new Uint32Array(1))[0]);
-  return `00-${traceId}-${parentId}-${sample ? '01' : '00'}`;
+  return `00-${traceId}-${parentId}-01`;
 }
 
-export default { generate, generateTraceparent, shouldSample };
+export default { generate, generateTraceparent };
