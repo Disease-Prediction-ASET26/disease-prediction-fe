@@ -67,6 +67,15 @@ map $uri $safe_log_trace_id {
     default "";
     ~^/api/ " trace_id=$api_trace_id";
 }
+map $api_traceparent $api_trace_sampled {
+    default "";
+    "~^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-01$" " trace_sampled=true";
+    "~^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-00$" " trace_sampled=false";
+}
+map $uri $safe_log_trace_sampled {
+    default "";
+    ~^/api/ $api_trace_sampled;
+}
 map $request_method $safe_log_method {
     GET GET;
     POST POST;
@@ -100,7 +109,7 @@ map $upstream_response_time $safe_log_upstream_time {
 }
 log_format app '- - - [$time_local] '
                '"$safe_log_method $safe_log_uri $safe_log_protocol" '
-               '$status $body_bytes_sent request_time_s=$request_time$safe_log_trace_id '
+               '$status $body_bytes_sent request_time_s=$request_time$safe_log_trace_id$safe_log_trace_sampled '
                '"$safe_log_agent"$safe_log_upstream$safe_log_upstream_time';
 
 server {

@@ -149,8 +149,10 @@ before the request reaches the frontend. Both are log fields, not indexed
 labels. For `/api/` proxy requests, Nginx replaces any caller-supplied W3C
 `traceparent` with a cryptographically random parent sampled at 10%, and removes
 incoming `tracestate` and `baggage`. The access record contains only the
-generated 32-character `trace_id`, so it can be matched with backend spans; the
-raw `traceparent` is never logged. Other requests have no trace ID. Logs omit
+generated 32-character `trace_id` and a fixed `trace_sampled=true|false` value.
+Only sampled trace IDs are expected to have a Tempo trace; the raw
+`traceparent` is never logged. Other requests have no trace ID or sampling
+field. Logs omit
 client addresses, query strings, Referer, arbitrary user agents, and request
 bodies. Unknown methods become `OTHER`. Known SPA and API routes keep fixed
 route templates; every dynamic invitation, assessment, report, and user ID is
@@ -163,10 +165,11 @@ Kubernetes probes retain their bounded `kube-probe` identifier so log
 collection can discard them. Single-page app routes can retain their route
 template even when Nginx serves `index.html`.
 
-The matching GitOps pipeline must validate and retain the bounded trace ID and
-numeric timings as log fields; it must not index paths, trace IDs, or timings as
-Loki labels. Once that update is deployed, trace IDs can connect frontend access
-records to backend spans, and the prediction telemetry dashboard shows
+The matching GitOps pipeline must validate and retain the bounded trace ID,
+sampling decision, and numeric timings as log fields; it must not index paths,
+trace IDs, sampling decisions, or timings as Loki labels. Trace IDs with
+`trace_sampled=true` can connect frontend access records to backend spans, and
+the prediction telemetry dashboard shows
 five-minute p95 request and upstream timing for the frontend.
 
 Nginx cannot remove request URLs from its built-in HTTP error messages, so the

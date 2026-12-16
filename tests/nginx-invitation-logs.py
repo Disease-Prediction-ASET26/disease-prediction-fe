@@ -362,6 +362,7 @@ def main():
                     f"got {len(captured)}"
                 )
             captured_trace_ids = []
+            captured_sampling = {}
             for request_line, upstream_headers in captured:
                 match = re.fullmatch(
                     r"00-([0-9a-f]{32})-([0-9a-f]{16})-(00|01)",
@@ -376,6 +377,7 @@ def main():
                 if "tracestate" in upstream_headers or "baggage" in upstream_headers:
                     raise RuntimeError("Nginx forwarded caller tracestate or baggage")
                 captured_trace_ids.append(match[1])
+                captured_sampling[match[1]] = match[3] == "01"
             logged_trace_ids = re.findall(r"\btrace_id=([0-9a-f]{32})\b", logs)
             if sorted(logged_trace_ids) != sorted(captured_trace_ids):
                 raise RuntimeError(
@@ -383,6 +385,18 @@ def main():
                 )
             if len(set(captured_trace_ids)) != len(captured_trace_ids):
                 raise RuntimeError("Separate API requests reused a generated trace ID")
+            for line in logs.splitlines():
+                trace_match = re.search(r"\btrace_id=([0-9a-f]{32})\b", line)
+                if trace_match is None:
+                    continue
+                sampled_match = re.search(r"\btrace_sampled=(true|false)\b", line)
+                if sampled_match is None:
+                    raise RuntimeError("API access log is missing its sampling decision")
+                expected_sampled = captured_sampling[trace_match[1]]
+                if (sampled_match[1] == "true") != expected_sampled:
+                    raise RuntimeError(
+                        "API access log sampling decision differs from traceparent"
+                    )
             if "traceparent=" in logs or headers["traceparent"] in logs:
                 raise RuntimeError("Raw traceparent appeared in Nginx container output")
             if not any('"GET / HTTP/1.1" 200 ' in line and
