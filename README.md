@@ -56,15 +56,19 @@ an HttpOnly cookie would need changes to the authentication flow and CSRF protec
 
 ## Client runtime error telemetry
 
-When `AuthContext` reports an authenticated session, the app sends bounded React root and browser
-runtime errors to `POST /api/telemetry/client-errors` through the same Bearer-authenticated fetch
-wrapper as other API calls. The JSON body contains exactly `kind`, `error_type`, and `route_group`.
-Their values come from fixed lists in
+When `AuthContext` reports an authenticated session, the app sends bounded React root, browser,
+and API server errors to `POST /api/telemetry/client-errors` through the same Bearer-authenticated
+fetch wrapper as other API calls. The JSON body contains `kind`, `error_type`, and `route_group`,
+plus `failed_trace_id` only for an API 5xx response with a valid trace ID. Event kinds, error types,
+and route groups come from fixed lists in
 [`clientErrorTelemetry.ts`](src/observability/clientErrorTelemetry.ts). The client never sends an
 error message, stack or component stack, raw URL or query, request body, DOM content, or browser
-error text. It sends no cookies or referrer. Error reports are best effort: failed requests are
-dropped without retry, identical kind/type/route combinations are deduplicated for 60 seconds, and
-at most 20 reports are attempted per loaded page session. `route_group` is one of `PUBLIC`,
+error text. API errors are reported only for HTTP 5xx responses; the telemetry endpoint is excluded
+to prevent recursion. The frontend accepts `X-Trace-Id` only when it is exactly 32 lowercase hex
+characters and not all zero. It sends no cookies or referrer. Error reports are best effort: failed
+requests are dropped without retry, repeated kind/type/route/trace combinations are deduplicated for
+60 seconds, and at most 20 reports are attempted per loaded page session. `route_group` is one of
+`PUBLIC`,
 `ONBOARDING`, `ACCOUNT`, `PATIENT`, `DOCTOR`, `ADMIN`, or `UNKNOWN`; invite tokens and other
 path values are never sent. No telemetry SDK is loaded. The paired
 backend route must be available before enabling this client in a deployment; until then the app
@@ -165,7 +169,9 @@ before the request reaches the frontend. Both are log fields, not indexed
 labels. For `/api/` proxy requests, Nginx replaces any caller-supplied W3C
 `traceparent` with a cryptographically random parent sampled at 10%, and removes
 incoming `tracestate` and `baggage`. The access record contains only the
-generated 32-character `trace_id` and a fixed `trace_sampled=true|false` value.
+generated 32-character `trace_id` and a fixed `trace_sampled=true|false` value. API responses also
+return that validated ID in `X-Trace-Id`, while retaining the security headers, so a bounded browser
+5xx event can link to the same backend trace. Trace IDs stay out of metric labels.
 Only sampled trace IDs are expected to have a Tempo trace; the raw
 `traceparent` is never logged. Other requests have no trace ID or sampling
 field. Logs omit

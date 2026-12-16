@@ -9,6 +9,7 @@ export const CLIENT_ERROR_KINDS = [
   'react_recoverable',
   'browser_error',
   'unhandled_rejection',
+  'api_server_error',
 ] as const;
 
 export type ClientErrorKind = (typeof CLIENT_ERROR_KINDS)[number];
@@ -44,6 +45,7 @@ export interface ClientErrorPayload {
   kind: ClientErrorKind;
   error_type: ClientErrorType;
   route_group: ClientErrorRouteGroup;
+  failed_trace_id?: string;
 }
 
 const MAX_EVENTS_PER_PAGE_SESSION = 20;
@@ -104,7 +106,13 @@ export interface ClientErrorTelemetry {
   readonly rootOptions: RootOptions;
   setAuthorizedFetch(fetchFn: typeof fetch | null, baseUrl?: string): void;
   report(kind: ClientErrorKind, error: unknown): void;
+  reportApiServerError(traceId: string | null): void;
   installBrowserListeners(target?: Window): () => void;
+}
+
+/** W3C trace IDs are diagnostic context only; reject malformed and all-zero values. */
+export function isValidTraceId(value: unknown): value is string {
+  return typeof value === 'string' && /^(?!0{32})[0-9a-f]{32}$/.test(value);
 }
 
 /**
@@ -119,23 +127,27 @@ export function createClientErrorTelemetry(): ClientErrorTelemetry {
   const recentEvents = new Map<string, number>();
   const reportedErrors = new WeakSet<object>();
 
-  const report = (kind: ClientErrorKind, error: unknown): void => {
+  const send = (
+    kind: ClientErrorKind,
+    errorType: ClientErrorType,
+    failedTraceId?: string,
+    errorObject?: object,
+  ): void => {
     if (!authorizedFetch || attemptedEvents >= MAX_EVENTS_PER_PAGE_SESSION) return;
     if (!(CLIENT_ERROR_KINDS as readonly string[]).includes(kind)) return;
 
-    if (typeof error === 'object' && error !== null) {
-      if (reportedErrors.has(error)) return;
-    }
+    if (errorObject && reportedErrors.has(errorObject)) return;
 
     const route_group =
       typeof window === 'undefined' ? 'UNKNOWN' : routeGroupForPathname(window.location.pathname);
-    const payload: ClientErrorPayload = { kind, error_type: clientErrorType(error), route_group };
-    const fingerprint = `${payload.kind}:${payload.error_type}:${payload.route_group}`;
+    const payload: ClientErrorPayload = { kind, error_type: errorType, route_group };
+    if (failedTraceId) payload.failed_trace_id = failedTraceId;
+    const fingerprint = `${payload.kind}:${payload.error_type}:${payload.route_group}:${failedTraceId ?? ''}`;
     const now = Date.now();
     const previous = recentEvents.get(fingerprint);
     if (previous !== undefined && now - previous < DEDUPE_WINDOW_MS) return;
 
-    if (typeof error === 'object' && error !== null) reportedErrors.add(error);
+    if (errorObject) reportedErrors.add(errorObject);
     recentEvents.set(fingerprint, now);
     attemptedEvents += 1;
 
@@ -157,6 +169,16 @@ export function createClientErrorTelemetry(): ClientErrorTelemetry {
     }
   };
 
+  const report = (kind: ClientErrorKind, error: unknown): void => {
+    if (!(CLIENT_ERROR_KINDS as readonly string[]).includes(kind)) return;
+    const errorObject = typeof error === 'object' && error !== null ? error : undefined;
+    send(kind, clientErrorType(error), undefined, errorObject);
+  };
+
+  const reportApiServerError = (traceId: string | null): void => {
+    send('api_server_error', 'UNKNOWN', isValidTraceId(traceId) ? traceId : undefined);
+  };
+
   const rootOptions: RootOptions = {
     onUncaughtError: (error) => report('react_uncaught', error),
     onCaughtError: (error) => report('react_caught', error),
@@ -170,6 +192,7 @@ export function createClientErrorTelemetry(): ClientErrorTelemetry {
       baseUrl = configuredBaseUrl.replace(/\/+$/, '');
     },
     report,
+    reportApiServerError,
     installBrowserListeners(target = window) {
       const onError = (event: Event) => {
         if (event instanceof ErrorEvent) report('browser_error', event.error);

@@ -5,6 +5,7 @@ import { FakeAuthClient } from '../test/FakeAuthClient';
 import { patientProfile } from '../test/mocks/fixtures';
 import {
   CLIENT_ERROR_KINDS,
+  CLIENT_ERROR_TELEMETRY_PATH,
   CLIENT_ERROR_TYPES,
   clientErrorTelemetry,
   createClientErrorTelemetry,
@@ -89,6 +90,59 @@ describe('client error telemetry', () => {
       'route_group',
     ]);
   });
+
+  it.each([
+    [
+      'valid lowercase trace ID',
+      '0123456789abcdef0123456789abcdef',
+      '0123456789abcdef0123456789abcdef',
+    ],
+    ['uppercase trace ID', '0123456789ABCDEF0123456789ABCDEF', undefined],
+    ['short trace ID', '0123456789abcdef', undefined],
+    ['all-zero trace ID', '00000000000000000000000000000000', undefined],
+    ['missing trace ID', null, undefined],
+  ])(
+    'links a 5xx client error to a %s only when valid',
+    async (_label, traceHeader, expectedTraceId) => {
+      window.history.replaceState({}, '', '/assessment');
+      const fetchFn = vi.fn<typeof fetch>((input) => {
+        const path = new URL(String(input), 'http://localhost').pathname;
+        if (path === CLIENT_ERROR_TELEMETRY_PATH) {
+          return Promise.resolve(new Response(null, { status: 500 }));
+        }
+        return Promise.resolve(
+          new Response(null, {
+            status: 503,
+            headers: traceHeader ? { 'X-Trace-Id': traceHeader } : undefined,
+          }),
+        );
+      });
+      const telemetry = createClientErrorTelemetry();
+      const authorizedFetch = createAuthorizedFetch(
+        () => 'session-secret',
+        vi.fn(),
+        fetchFn,
+        (response) => telemetry.reportApiServerError(response.headers.get('X-Trace-Id')),
+      );
+      telemetry.setAuthorizedFetch(authorizedFetch);
+
+      const response = await authorizedFetch('/api/assessments');
+      expect(response.status).toBe(503);
+      await vi.waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(2));
+
+      const telemetryCall = fetchFn.mock.calls.find(([, init]) => init?.method === 'POST');
+      expect(telemetryCall).toBeDefined();
+      const payload = JSON.parse(String(telemetryCall?.[1]?.body));
+      expect(payload).toEqual({
+        kind: 'api_server_error',
+        error_type: 'UNKNOWN',
+        route_group: 'PATIENT',
+        ...(expectedTraceId ? { failed_trace_id: expectedTraceId } : {}),
+      });
+      expect(Object.keys(payload)).not.toContain('status');
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it('does not send unless an authenticated transport is configured', () => {
     const fetchFn = vi.fn<typeof fetch>(accepted);
