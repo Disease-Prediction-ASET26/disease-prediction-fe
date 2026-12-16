@@ -167,14 +167,15 @@ upstream response duration; it is omitted for requests without an upstream and
 for multi-attempt values. Neither duration includes browser rendering or time
 before the request reaches the frontend. Both are log fields, not indexed
 labels. For `/api/` proxy requests, Nginx replaces any caller-supplied W3C
-`traceparent` with a cryptographically random parent sampled at 10%, and removes
+`traceparent` with a cryptographically random, always-sampled parent, and removes
 incoming `tracestate` and `baggage`. The access record contains only the
-generated 32-character `trace_id` and a fixed `trace_sampled=true|false` value. API responses also
-return that validated ID in `X-Trace-Id`, while retaining the security headers, so a bounded browser
-5xx event can link to the same backend trace. Trace IDs stay out of metric labels.
-Only sampled trace IDs are expected to have a Tempo trace; the raw
-`traceparent` is never logged. Other requests have no trace ID or sampling
-field. Logs omit
+generated 32-character `trace_id` and `trace_sampled=true`. Nginx does not
+export a span, so Tempo contains backend and AI spans; the Nginx access record
+provides the frontend route timing and trace-ID link. API responses also return
+that validated ID in `X-Trace-Id`, while retaining the security headers, so a
+bounded browser 5xx event can link to the same backend trace. Trace IDs stay
+out of metric labels. The raw `traceparent` is never logged. Other requests
+have no trace ID or sampling field. Logs omit
 client addresses, query strings, Referer, arbitrary user agents, and request
 bodies. Unknown methods become `OTHER`. Known SPA and API routes keep fixed
 route templates; every dynamic invitation, assessment, report, and user ID is
