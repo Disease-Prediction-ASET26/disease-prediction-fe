@@ -54,6 +54,20 @@ Hanko Elements stores its session token in a JavaScript-readable cookie on the a
 app can send it to the backend. An injected script could read this token. A backend session with
 an HttpOnly cookie would need changes to the authentication flow and CSRF protection.
 
+## Client runtime error telemetry
+
+When `AuthContext` reports an authenticated session, the app sends bounded React root and browser
+runtime errors to `POST /api/telemetry/client-errors` through the same Bearer-authenticated fetch
+wrapper as other API calls. The JSON body contains exactly `kind`, `error_type`, and `route_group`.
+Their values come from fixed lists in
+[`clientErrorTelemetry.ts`](src/observability/clientErrorTelemetry.ts). The client never sends an
+error message, stack or component stack, raw URL or query, request body, DOM content, or browser
+error text. It sends no cookies or referrer. Error reports are best effort: failed requests are
+dropped without retry, identical kind/type/route combinations are deduplicated for 60 seconds, and
+at most 20 reports are attempted per loaded page session. No telemetry SDK is loaded. The paired
+backend route must be available before enabling this client in a deployment; until then the app
+drops the failed report without affecting the user interface.
+
 For local development, start the backend's Docker Compose stack (`disease-prediction-be`,
 `docker compose up -d`). It runs Hanko on `http://localhost:8100`, the default here, and Mailpit
 on `http://localhost:8025`, where the sign-in passcodes arrive. Passkeys work on

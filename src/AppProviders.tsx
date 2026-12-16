@@ -11,6 +11,7 @@ import { HttpDoctorApiClient } from './api/HttpDoctorApiClient';
 import { HttpProfileApiClient } from './api/HttpProfileApiClient';
 import { ProfileApiContext } from './api/ProfileApiContext';
 import { ProfileProvider } from './application/ProfileProvider';
+import { clientErrorTelemetry } from './observability/clientErrorTelemetry';
 import type { AuthClient } from './auth/AuthClient';
 import { useAuth } from './auth/AuthContext';
 import type { AuthStatus } from './auth/AuthContext';
@@ -35,21 +36,28 @@ function ApiClientsProvider({
   children: ReactNode;
   fetchFn?: typeof fetch;
 }) {
-  const { client, handleUnauthorized } = useAuth();
-  const clients = useMemo(() => {
-    const authorizedFetch = createAuthorizedFetch(
-      () => client.waitForSessionToken(),
-      handleUnauthorized,
-      fetchFn,
+  const { client, handleUnauthorized, status } = useAuth();
+  const baseUrl = resolveApiBaseUrl();
+  const authorizedFetch = useMemo(
+    () => createAuthorizedFetch(() => client.waitForSessionToken(), handleUnauthorized, fetchFn),
+    [client, handleUnauthorized, fetchFn],
+  );
+  useEffect(() => {
+    clientErrorTelemetry.setAuthorizedFetch(
+      status === 'authenticated' ? authorizedFetch : null,
+      baseUrl,
     );
-    const baseUrl = resolveApiBaseUrl();
-    return {
+    return () => clientErrorTelemetry.setAuthorizedFetch(null, baseUrl);
+  }, [authorizedFetch, baseUrl, status]);
+  const clients = useMemo(
+    () => ({
       assessment: new HttpAssessmentApiClient(baseUrl, authorizedFetch),
       profile: new HttpProfileApiClient(authorizedFetch, baseUrl),
       admin: new HttpAdminApiClient(authorizedFetch, baseUrl),
       doctor: new HttpDoctorApiClient(authorizedFetch, baseUrl),
-    };
-  }, [client, handleUnauthorized, fetchFn]);
+    }),
+    [authorizedFetch, baseUrl],
+  );
   return (
     <AssessmentApiContext.Provider value={clients.assessment}>
       <ProfileApiContext.Provider value={clients.profile}>
