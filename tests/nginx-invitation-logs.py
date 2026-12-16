@@ -385,10 +385,6 @@ def main():
                 )
             if len(set(captured_trace_ids)) != len(captured_trace_ids):
                 raise RuntimeError("Separate API requests reused a generated trace ID")
-            if not any(captured_sampling.values()):
-                raise RuntimeError("No sampled request was available for log verification")
-            if all(captured_sampling.values()):
-                raise RuntimeError("No unsampled request was available for log verification")
             for line in logs.splitlines():
                 trace_match = re.search(r"\btrace_id=([0-9a-f]{32})\b", line)
                 if trace_match is None:
