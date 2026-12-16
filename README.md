@@ -166,16 +166,18 @@ response byte. `upstream_time_s` is included only when Nginx reports one numeric
 upstream response duration; it is omitted for requests without an upstream and
 for multi-attempt values. Neither duration includes browser rendering or time
 before the request reaches the frontend. Both are log fields, not indexed
-labels. For `/api/` proxy requests, Nginx replaces any caller-supplied W3C
-`traceparent` with a cryptographically random, always-sampled parent, and removes
-incoming `tracestate` and `baggage`. The access record contains only the
-generated 32-character `trace_id` and `trace_sampled=true`. Nginx does not
-export a span, so Tempo contains backend and AI spans; the Nginx access record
-provides the frontend route timing and trace-ID link. API responses also return
-that validated ID in `X-Trace-Id`, while retaining the security headers, so a
-bounded browser 5xx event can link to the same backend trace. Trace IDs stay
-out of metric labels. The raw `traceparent` is never logged. Other requests
-have no trace ID or sampling field. Logs omit
+labels. For `/api/` proxy requests, Nginx removes caller-supplied W3C
+`traceparent`, `tracestate`, and `baggage` instead of creating a parent span
+that it cannot export. The backend creates the server root span according to
+its configured sampler, and the AI service follows the backend context. Nginx
+copies the backend's `X-Trace-Id` only when it is a non-zero, lowercase,
+32-character hexadecimal ID. The access record and API response use that same
+validated ID; if the backend omits or returns an invalid ID, neither contains
+one. Nginx does not export a span, so Tempo contains backend and AI spans while
+the Nginx access record provides frontend route timing and the trace link.
+Browser 5xx telemetry can link to the same backend trace using the response
+header. Trace IDs stay out of metric labels. Incoming trace headers are never
+logged or forwarded. Other requests have no trace ID. Logs omit
 client addresses, query strings, Referer, arbitrary user agents, and request
 bodies. Unknown methods become `OTHER`. Known SPA and API routes keep fixed
 route templates; every dynamic invitation, assessment, report, and user ID is
@@ -190,11 +192,10 @@ template even when Nginx serves `index.html`. Browser error reports retain the
 fixed `/api/telemetry/client-errors` endpoint; their request bodies are never
 logged.
 
-The matching GitOps pipeline must validate and retain the bounded trace ID,
-sampling decision, and numeric timings as log fields; it must not index paths,
-trace IDs, sampling decisions, or timings as Loki labels. Trace IDs with
-`trace_sampled=true` can connect frontend access records to backend spans, and
-the prediction telemetry dashboard shows
+The matching GitOps pipeline must validate and retain the bounded trace ID and
+numeric timings as log fields; it must not index paths, trace IDs, or timings
+as Loki labels. Validated trace IDs connect frontend access records to backend
+spans, and the prediction telemetry dashboard shows
 five-minute p95 request and upstream timing for the frontend.
 
 Nginx cannot remove request URLs from its built-in HTTP error messages, so the
