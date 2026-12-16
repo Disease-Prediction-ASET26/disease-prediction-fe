@@ -43,6 +43,7 @@ map $request_uri $safe_log_uri {
     ~^/api/me(?:[?].*)?$ /api/me;
     ~^/api/me/consents(?:[?].*)?$ /api/me/consents;
     ~^/api/me/invitation(?:[?].*)?$ /api/me/invitation;
+    ~^/api/telemetry/client-errors(?:[?].*)?$ /api/telemetry/client-errors;
     ~^/api/invitations/lookup(?:[?].*)?$ /api/invitations/lookup;
     ~^/api/doctor/reports(?:[?].*)?$ /api/doctor/reports;
     ~^/api/doctor/reports/[^/?]+/review(?:[?].*)?$ /api/doctor/reports/:reportId/review;
