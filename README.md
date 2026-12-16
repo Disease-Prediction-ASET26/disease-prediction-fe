@@ -195,8 +195,10 @@ logged.
 The matching GitOps pipeline must validate and retain the bounded trace ID and
 numeric timings as log fields; it must not index paths, trace IDs, or timings
 as Loki labels. Validated trace IDs connect frontend access records to backend
-spans, and the prediction telemetry dashboard shows
-five-minute p95 request and upstream timing for the frontend.
+spans. Backend root spans use the HTTP method and a fixed route template, such as
+`GET /api/me`; dynamic IDs and query strings are omitted from span names. The
+prediction telemetry dashboard shows five-minute p95 request and upstream timing
+for the frontend.
 
 Nginx cannot remove request URLs from its built-in HTTP error messages, so the
 image discards those messages. Use access-log status and upstream status to
