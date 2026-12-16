@@ -238,6 +238,13 @@ def main():
                 ("GET", "/api/me", 502, "/api/me", None),
                 ("POST", "/api/me/consents", 502, "/api/me/consents", None),
                 ("POST", "/api/me/invitation", 502, "/api/me/invitation", b'{"token":"invitation-body-canary"}'),
+                (
+                    "POST",
+                    "/api/telemetry/client-errors?email=telemetry-email-canary%40example.test&debug=telemetry-query-canary",
+                    502,
+                    "/api/telemetry/client-errors",
+                    b'{"kind":"react_error","error_type":"ReferenceError","route_group":"assessment","message":"telemetry-error-canary","stack":"telemetry-stack-canary","name":"telemetry-name-canary","symptoms":["telemetry-medical-canary"]}',
+                ),
                 ("POST", "/api/invitations/lookup", 502, "/api/invitations/lookup", b'{"token":"invitation-body-canary"}'),
                 ("GET", "/api/doctor/reports", 502, "/api/doctor/reports", None),
                 (
@@ -335,6 +342,8 @@ def main():
                 "patient-name-canary", "patient-email-canary", "medical-free-text-canary",
                 "invitation-id-canary", "invitation-body-canary", "user-id-canary",
                 "api-query-canary", "custom-query-canary", "malformed-path-canary",
+                "telemetry-email-canary", "telemetry-query-canary", "telemetry-error-canary",
+                "telemetry-stack-canary", "telemetry-name-canary", "telemetry-medical-canary",
                 "malformed-query-canary", "malformed-header-canary", "malformed-method-path-canary",
                 "method-canary", "CUSTOM-METHOD", "123456789012345",
                 "00-11111111111111111111111111111111-2222222222222222-01",

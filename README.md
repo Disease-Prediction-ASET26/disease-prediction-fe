@@ -177,7 +177,9 @@ those page names reveal outcome or urgency. Their API route, status, and timing
 remain available for operations. Unknown paths become `/unmatched`. Successful
 Kubernetes probes retain their bounded `kube-probe` identifier so log
 collection can discard them. Single-page app routes can retain their route
-template even when Nginx serves `index.html`.
+template even when Nginx serves `index.html`. Browser error reports retain the
+fixed `/api/telemetry/client-errors` endpoint; their request bodies are never
+logged.
 
 The matching GitOps pipeline must validate and retain the bounded trace ID,
 sampling decision, and numeric timings as log fields; it must not index paths,
