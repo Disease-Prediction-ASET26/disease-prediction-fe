@@ -3,6 +3,8 @@ import type { SymptomEntry } from '../domain/assessment';
 import type { SymptomGroup, SymptomOption } from '../domain/symptoms';
 import { SYMPTOM_GROUPS, toSymptomEntry } from '../domain/symptoms';
 
+export const MAX_SELECTED_SYMPTOMS = 50;
+
 export interface SymptomChecklistProps {
   /** The current selection, as the `symptomEntries` that will be sent. */
   value: SymptomEntry[];
@@ -20,11 +22,12 @@ export function SymptomChecklist({
 }: SymptomChecklistProps) {
   const groupId = useId();
   const selected = new Map(value.map((entry) => [entry.rawText, entry]));
+  const limitReached = value.length >= MAX_SELECTED_SYMPTOMS;
 
   const toggle = (option: SymptomOption) => {
     if (selected.has(option.id)) {
       onChange(value.filter((entry) => entry.rawText !== option.id));
-    } else {
+    } else if (!limitReached) {
       onChange([...value, toSymptomEntry(option)]);
     }
   };
@@ -32,6 +35,7 @@ export function SymptomChecklist({
   return (
     <fieldset className="field checklist">
       <legend>Or select symptoms from the list</legend>
+      <p className="field-hint">Choose up to {MAX_SELECTED_SYMPTOMS} symptoms.</p>
       {groups.map((group) => (
         <div key={group.title} className="checklist-group">
           <h3 className="checklist-group-title">{group.title}</h3>
@@ -48,7 +52,7 @@ export function SymptomChecklist({
                     type="checkbox"
                     id={checkboxId}
                     checked={entry !== undefined}
-                    disabled={disabled}
+                    disabled={disabled || (!entry && limitReached)}
                     onChange={() => toggle(option)}
                   />
                   <label htmlFor={checkboxId}>{option.label}</label>
