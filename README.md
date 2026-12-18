@@ -238,6 +238,9 @@ These checks do not replace a browser test through Cloudflare and Hanko.
 
 ## CI image versions
 
+Published CI images target Linux ARM64 for the Oracle deployment. For platform
+selection and how to restore AMD64, see the [shared CI image guide](https://github.com/Disease-Prediction-ASET26/disease-prediction-ci#container-images).
+
 The shared CI workflow reads the frontend's SemVer version from `package.json`. Keep the
 `package.json` and `package-lock.json` versions in sync. CI publishes `X.Y.Z` from `main`; bump
 the version before merging a change that needs a new production image. On `develop`, CI publishes
