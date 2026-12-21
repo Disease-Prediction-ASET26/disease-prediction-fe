@@ -271,7 +271,7 @@ jobs:
     if: ${{ !cancelled() && needs.containerize.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.containerize.outputs.release-tag != '' || needs.containerize.outputs.baseline-tag != '') }}
     needs:
       - containerize
-    uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/release-tag.yml@c6c1ab24c39b889a79762abcbbc69179cce3c04d # automatic production tags
+    uses: Disease-Prediction-ASET26/disease-prediction-ci/.github/workflows/release-tag.yml@d9b8aec1e5b25d98dd2b83bb249a46a3b028fc45 # automatic production tags
     permissions:
       contents: write
     with:
