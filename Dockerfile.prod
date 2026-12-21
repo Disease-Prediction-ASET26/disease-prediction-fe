@@ -12,7 +12,7 @@ ARG VITE_HANKO_API_URL=https://identity.pocket-doc.app
 ENV VITE_HANKO_API_URL=${VITE_HANKO_API_URL}
 RUN npm run build
 
-FROM nginx/nginx-unprivileged:1.31.9-alpine3.24@sha256:60214a103e6f38e953ff957f34b1f2e97a9db801ab2df3821da955d0fe6cadd6 AS runtime
+FROM nginx/nginx-unprivileged:1.31.10-alpine3.24@sha256:0b6e0a5899ea3f5f9cb08ffa346501ffce05bc2e7b88f45e1289386667eaaf97 AS runtime
 ARG VITE_HANKO_API_URL=https://identity.pocket-doc.app
 USER root
 # Patch OS packages flagged by the image scan. apk upgrade pulls current
