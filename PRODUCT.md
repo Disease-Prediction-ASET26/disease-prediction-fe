@@ -22,7 +22,7 @@ Patients can enter symptoms in their own words, select them from a checklist, an
 
 - The app shows an emergency alert instead of continuing the normal assessment when an emergency is detected.
 - Patients can manage their profile and consent in their account.
-- Sending reports to doctors and booking appointments are planned, but are not available yet. Do not present them as working features.
+- Patients can share reports separately from appointments. Booking requires active consent. Doctors inherit their clinic from the invitation. Fictional clinics are for testing only.
 
 ## Brand Commitments
 

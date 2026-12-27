@@ -5,6 +5,11 @@ import { ApiProblemError } from './errors';
  * `code`). Unknown codes fall back to a generic message; the backend's own text is not shown.
  */
 const MESSAGES: Record<string, string> = {
+  'slot-unavailable': 'That time is no longer available. Choose another time.',
+  'patient-time-conflict': 'You already have a visit at this time.',
+  'appointment-started': 'This visit has already started.',
+  'visit-not-found': 'This visit is no longer available.',
+  'invalid-slot': 'Choose a future time on the hour or half hour.',
   'profile-required': 'Complete your profile before starting an assessment.',
   'consent-required':
     'Consent to processing your health data is required. You can give it on your account page.',

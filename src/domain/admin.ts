@@ -40,6 +40,7 @@ export interface Invitation {
   email: string;
   fullName: string;
   role: InvitationRole;
+  clinic?: string | null;
   specialty?: Specialty | null;
   status: InvitationStatus;
   /** Empty for the bootstrap invitation of the first administrator. */
@@ -54,6 +55,7 @@ export interface CreateInvitationRequest {
   email: string;
   fullName: string;
   role: InvitationRole;
+  clinic?: string | null;
   specialty?: Specialty;
 }
 
@@ -67,6 +69,7 @@ export interface AdminUser {
   /** Why the account is deactivated; empty while active. */
   statusReason?: string | null;
   statusChangedAt?: string | null;
+  clinic?: string | null;
   specialty?: string | null;
   licenseNumber?: string | null;
   doctorVerified?: boolean | null;
@@ -97,6 +100,8 @@ export const AUDIT_RESOURCE_TYPES = [
   'REPORT',
   'INVITATION',
   'USER_ACCOUNT',
+  'SLOT',
+  'APPOINTMENT',
   'ACCESS_AUDIT',
 ] as const;
 export type AuditResourceType = (typeof AUDIT_RESOURCE_TYPES)[number];
@@ -156,6 +161,8 @@ const RESOURCE_LABELS: Record<AuditResourceType, string> = {
   REPORT: 'Report',
   INVITATION: 'Invitation',
   USER_ACCOUNT: 'User account',
+  SLOT: 'Availability slot',
+  APPOINTMENT: 'Appointment',
   ACCESS_AUDIT: 'Access audit',
 };
 
@@ -203,6 +210,7 @@ export function isInvitation(value: unknown): value is Invitation {
     oneOf(INVITATION_STATUSES, value.status) &&
     isString(value.createdAt) &&
     isString(value.expiresAt) &&
+    optionalString(value.clinic) &&
     optionalString(value.specialty)
   );
 }
@@ -213,6 +221,7 @@ export function isAdminUser(value: unknown): value is AdminUser {
     isString(value.id) &&
     isString(value.email) &&
     isString(value.fullName) &&
+    optionalString(value.clinic) &&
     oneOf(ROLES, value.role) &&
     oneOf(ACCOUNT_STATUSES, value.status) &&
     isString(value.createdAt) &&

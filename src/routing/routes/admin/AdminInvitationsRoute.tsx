@@ -28,6 +28,12 @@ const STATUS_TONES: Record<InvitationStatus, BadgeTone> = {
  * `/admin/invitations` — invite a doctor or another administrator, and resend or revoke pending
  * invitations (MDD Iteration 12c). The link is only in the email; this page never sees it.
  */
+const DEMO_CLINICS = [
+  'Demo Clinic Copou, Strada Exemplu 1, Iași (fictional)',
+  'Demo Clinic Centru, Piața Exemplu 2, Iași (fictional)',
+  'Demo Clinic Păcurari, Aleea Exemplu 3, Iași (fictional)',
+] as const;
+
 export function AdminInvitationsRoute() {
   const [status, setStatus] = useState<InvitationStatus | 'ALL'>('ALL');
   const { state, reload } = useInvitations(status === 'ALL' ? undefined : status);
@@ -90,6 +96,9 @@ function InviteForm({ onInvited }: { onInvited: () => void }) {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<InvitationRole>('DOCTOR');
+  const [clinic, setClinic] = useState<string>(DEMO_CLINICS[0]);
+  const [customClinic, setCustomClinic] = useState('');
+  const address = clinic || customClinic.trim();
   const [specialty, setSpecialty] = useState<Specialty | ''>('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +107,7 @@ function InviteForm({ onInvited }: { onInvited: () => void }) {
   const canSubmit =
     email.trim() !== '' &&
     fullName.trim() !== '' &&
-    (role === 'ADMIN' || specialty !== '') &&
+    (role === 'ADMIN' || (specialty !== '' && address !== '')) &&
     !submitting;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -112,12 +121,14 @@ function InviteForm({ onInvited }: { onInvited: () => void }) {
         email: email.trim(),
         fullName: fullName.trim(),
         role,
-        ...(role === 'DOCTOR' && specialty !== '' ? { specialty } : {}),
+        ...(role === 'DOCTOR' && specialty !== '' ? { specialty, clinic: address } : {}),
       });
       setSentTo(invitation.email);
       setEmail('');
       setFullName('');
       setSpecialty('');
+      setClinic(DEMO_CLINICS[0]);
+      setCustomClinic('');
       onInvited();
     } catch (failure) {
       setError(messageOf(failure));
@@ -201,6 +212,40 @@ function InviteForm({ onInvited }: { onInvited: () => void }) {
             </p>
           </div>
         )}
+        {role === 'DOCTOR' && (
+          <>
+            <div className="field">
+              <label htmlFor={id + '-clinic'}>Clinic</label>
+              <select
+                id={id + '-clinic'}
+                value={clinic}
+                onChange={(event) => setClinic(event.target.value)}
+                disabled={submitting}
+              >
+                {DEMO_CLINICS.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+                <option value="">Enter another clinic</option>
+              </select>
+              <p className="field-hint">
+                Patients see this location before booking. Use a demo clinic only for testing.
+              </p>
+            </div>
+            {!clinic && (
+              <div className="field">
+                <label htmlFor={id + '-address'}>Public clinic name and address</label>
+                <input
+                  id={id + '-address'}
+                  value={customClinic}
+                  maxLength={255}
+                  required
+                  disabled={submitting}
+                  onChange={(event) => setCustomClinic(event.target.value)}
+                />
+              </div>
+            )}
+          </>
+        )}
         <div className="form-actions">
           <button type="submit" className="button primary" disabled={!canSubmit}>
             <Icon name="mail" /> {submitting ? 'Sending…' : 'Send invitation'}
@@ -258,6 +303,12 @@ function InvitationRow({
             {invitation.specialty && ` · ${invitation.specialty}`}
           </small>
           <small>
+            {invitation.clinic && (
+              <>
+                {invitation.clinic}
+                <br />
+              </>
+            )}{' '}
             Sent {formatDate(invitation.createdAt)}
             {invitation.status === 'ACCEPTED' && invitation.acceptedAt
               ? ` · accepted ${formatDateTime(invitation.acceptedAt)}`
