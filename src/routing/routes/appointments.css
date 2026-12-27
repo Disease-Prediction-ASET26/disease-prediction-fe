@@ -1,0 +1,30 @@
+.visits .visit-actions,
+.visits .visit-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.visits .visit-actions {
+  align-items: end;
+  margin-block: 0.75rem;
+}
+.visits .visit-row {
+  justify-content: space-between;
+  padding-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.visits .visit-row p {
+  margin: 0.25rem 0;
+}
+.visits .field {
+  margin: 0;
+  max-width: 100%;
+}
+.visits .field select,
+.visits .field input {
+  max-width: 100%;
+}
+.visits .panel + .panel {
+  margin-top: 1rem;
+}

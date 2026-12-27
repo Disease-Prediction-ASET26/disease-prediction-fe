@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { Theme } from '@radix-ui/themes';
+import { AppointmentClient, AppointmentContext } from './api/appointments';
 import { AdminApiContext } from './api/AdminApiContext';
 import { AssessmentApiContext } from './api/AssessmentApiContext';
 import { createAuthorizedFetch } from './api/authorizedFetch';
@@ -60,6 +61,7 @@ function ApiClientsProvider({
       assessment: new HttpAssessmentApiClient(baseUrl, authorizedFetch),
       profile: new HttpProfileApiClient(authorizedFetch, baseUrl),
       admin: new HttpAdminApiClient(authorizedFetch, baseUrl),
+      appointments: new AppointmentClient(authorizedFetch, baseUrl),
       doctor: new HttpDoctorApiClient(authorizedFetch, baseUrl),
     }),
     [authorizedFetch, baseUrl],
@@ -68,7 +70,11 @@ function ApiClientsProvider({
     <AssessmentApiContext.Provider value={clients.assessment}>
       <ProfileApiContext.Provider value={clients.profile}>
         <AdminApiContext.Provider value={clients.admin}>
-          <DoctorApiContext.Provider value={clients.doctor}>{children}</DoctorApiContext.Provider>
+          <DoctorApiContext.Provider value={clients.doctor}>
+            <AppointmentContext.Provider value={clients.appointments}>
+              {children}
+            </AppointmentContext.Provider>
+          </DoctorApiContext.Provider>
         </AdminApiContext.Provider>
       </ProfileApiContext.Provider>
     </AssessmentApiContext.Provider>

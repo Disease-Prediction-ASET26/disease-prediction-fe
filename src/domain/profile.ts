@@ -19,6 +19,7 @@ export interface Profile {
   /** MDD Iteration 12c. A deactivated account can only read its own profile. */
   status?: AccountStatus;
   /** Doctors only: true once an administrator has verified the licence. */
+  clinic?: string | null;
   doctorVerified?: boolean | null;
 }
 
@@ -75,6 +76,7 @@ export function isProfile(value: unknown): value is Profile {
       typeof candidate.dateOfBirth === 'string') &&
     (candidate.status === undefined ||
       (ACCOUNT_STATUSES as readonly unknown[]).includes(candidate.status)) &&
+    (candidate.clinic == null || typeof candidate.clinic === 'string') &&
     (candidate.doctorVerified === undefined ||
       candidate.doctorVerified === null ||
       typeof candidate.doctorVerified === 'boolean')

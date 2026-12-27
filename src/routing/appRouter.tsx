@@ -22,12 +22,8 @@ import { AdminDoctorsRoute } from './routes/admin/AdminDoctorsRoute';
 import { AdminInvitationsRoute } from './routes/admin/AdminInvitationsRoute';
 import { AdminUsersRoute } from './routes/admin/AdminUsersRoute';
 import { AcceptInvitationRoute, InviteLinkRoute } from './routes/InviteRoutes';
-import {
-  AdminModelRoute,
-  AppointmentsRoute,
-  DoctorProfileRoute,
-  DoctorScheduleRoute,
-} from './routes/workspaces';
+import { AppointmentsRoute, DoctorScheduleRoute } from './routes/AppointmentRoutes';
+import { AdminModelRoute, DoctorProfileRoute } from './routes/workspaces';
 
 /**
  * Route model → router configuration. Future views (FR-P4 specialty routing, FR-D1 doctor

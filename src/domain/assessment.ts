@@ -38,6 +38,7 @@ export interface Explanation {
 /** Mirrors `DiseasePredictionDto`. */
 export interface DiseasePrediction {
   rank: number;
+  specialty?: string | null;
   probability: number;
   diseaseName: string;
   explanation: Explanation | null;

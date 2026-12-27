@@ -7,11 +7,6 @@ import type { Profile } from '../../domain/profile';
 import { initialsOf } from '../navigation';
 import { PATHS } from '../paths';
 
-/**
- * Pages of the Pocket Doc design that have no backend API yet: appointments, the schedule and
- * the AI model page of the administrator console (roadmap Iteration 12). Each shows its place in the app and an honest
- * empty state instead of sample data, so nothing on screen can be mistaken for real records.
- */
 interface UpcomingPageProps {
   title: string;
   description: string;
@@ -32,18 +27,6 @@ function UpcomingPage({ title, description, emptyTitle, emptyBody, icon }: Upcom
 }
 
 const NOT_YET = 'This part of Pocket Doc is not available yet.';
-
-export function AppointmentsRoute() {
-  return (
-    <UpcomingPage
-      title="Appointments"
-      description="Book and manage visits with a specialist."
-      icon="calendar"
-      emptyTitle="Booking is not available yet"
-      emptyBody={`${NOT_YET} When it is, you will be able to book a specialist recommended by your assessment.`}
-    />
-  );
-}
 
 export function DoctorDashboard({ profile }: { profile: Profile }) {
   if (profile.doctorVerified === false) {
@@ -78,18 +61,6 @@ export function DoctorDashboard({ profile }: { profile: Profile }) {
   );
 }
 
-export function DoctorScheduleRoute() {
-  return (
-    <UpcomingPage
-      title="Schedule"
-      description="Review appointments and manage the slots patients can request."
-      icon="calendar"
-      emptyTitle="Scheduling is not available yet"
-      emptyBody={`${NOT_YET} Appointment duration, visit format and slot rules still need to be agreed.`}
-    />
-  );
-}
-
 export function DoctorProfileRoute() {
   const { profile } = useProfile();
   if (!profile) return null;
@@ -107,6 +78,7 @@ export function DoctorProfileRoute() {
           <div>
             <h2>{profile.fullName}</h2>
             <p>{profile.email}</p>
+            {profile.clinic && <p>{profile.clinic}</p>}
             <Badge tone="blue">
               <Icon name="doctor" size={13} /> Doctor
             </Badge>
