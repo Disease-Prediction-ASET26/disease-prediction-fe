@@ -10,6 +10,8 @@ const MESSAGES: Record<string, string> = {
   'appointment-started': 'This visit has already started.',
   'visit-not-found': 'This visit is no longer available.',
   'invalid-slot': 'Choose a future time on the hour or half hour.',
+  'invalid-slots':
+    'Some of these times have passed or are no longer valid. Check the preview and publish again.',
   'profile-required': 'Complete your profile before starting an assessment.',
   'consent-required':
     'Consent to processing your health data is required. You can give it on your account page.',
