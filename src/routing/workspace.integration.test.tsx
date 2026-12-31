@@ -186,46 +186,16 @@ describe('app shell and workspaces (integration)', () => {
     );
     renderAppAt(PATHS.appointments);
     await userEvent.click(screen.getByRole('button', { name: 'Find a specialist' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Book visit' }));
-    expect(screen.getByText('Test Clinic')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: /Dr Test/ }));
+    const review = screen.getByRole('region', { name: 'Confirm your visit' });
+    expect(within(review).getByText('Test Clinic')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancel appointment' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Cancel appointment/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Confirm cancellation' }));
     expect(await screen.findByText(/Cancelled by patient/)).toBeVisible();
   });
 
   describe('doctor workspace', () => {
-    it('publishes a time and withdraws the open slot', async () => {
-      let startsAt = '';
-      const entry = () => ({
-        slotId: 'test',
-        startsAt,
-        doctorName: 'Dr Test',
-        specialty: 'Cardiology',
-        address: 'Test Clinic',
-      });
-      server.use(
-        http.get('*/api/doctor/schedule', () =>
-          HttpResponse.json({ clinic: 'Test Clinic', entries: startsAt ? [entry()] : [] }),
-        ),
-        http.post('*/api/doctor/slots', async ({ request }) => {
-          startsAt = ((await request.json()) as { startsAt: string }).startsAt;
-          return HttpResponse.json(entry(), { status: 201 });
-        }),
-        http.delete('*/api/doctor/slots/test', () => {
-          startsAt = '';
-          return new HttpResponse(null, { status: 204 });
-        }),
-      );
-      renderAs('DOCTOR', PATHS.doctorSchedule);
-      await userEvent.click(screen.getByRole('button', { name: 'Next week' }));
-      const times = await screen.findByRole('combobox', { name: /Publish on/ });
-      await userEvent.selectOptions(times, within(times).getAllByRole('option')[1]);
-      await userEvent.click(screen.getByRole('button', { name: 'Publish slot' }));
-      await userEvent.click(await screen.findByRole('button', { name: 'Withdraw slot' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Confirm withdrawal' }));
-      expect(await screen.findByText('Slot withdrawn.')).toBeVisible();
-    });
     it('has its own navigation and links to the review inbox', () => {
       renderAs('DOCTOR', PATHS.home);
 

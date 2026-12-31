@@ -1,30 +1,472 @@
-.visits .visit-actions,
-.visits .visit-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+/* Reservations: /doctor/schedule and /appointments. Controls share one height and lower edge. */
+.visits .panel {
+  padding: 20px;
 }
-.visits .visit-actions {
-  align-items: end;
-  margin-block: 0.75rem;
+.visits .panel + .panel,
+.visits .search-layout,
+.visits .message + .panel {
+  margin-top: 16px;
 }
-.visits .visit-row {
-  justify-content: space-between;
-  padding-block: 1rem;
-  overflow-wrap: anywhere;
+.visits .search-layout .panel {
+  margin-top: 0;
 }
-.visits .visit-row p {
-  margin: 0.25rem 0;
+.visits .slot-publisher {
+  margin-bottom: 16px;
+}
+.visits h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.visits h2:focus,
+.visits .message:focus,
+.visits .visit-confirm p:focus {
+  outline: none;
+}
+.visits .time-button,
+.visits .message,
+.visits [tabindex='-1'] {
+  scroll-margin-top: 96px;
+}
+.visits h3 {
+  margin: 0;
+  font-size: 15px;
 }
 .visits .field {
+  min-width: 0;
   margin: 0;
-  max-width: 100%;
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 750;
 }
 .visits .field select,
 .visits .field input {
-  max-width: 100%;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  margin-top: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 500;
 }
-.visits .panel + .panel {
-  margin-top: 1rem;
+.visits .button {
+  height: 42px;
+}
+.visits .control-note,
+.visits .results-summary {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.visits .message-success {
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: var(--success-border);
+}
+.visits .load-problem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.visits .load-problem p {
+  margin: 0;
+}
+
+.visits .view-switch,
+.visits .calendar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.visits .view-switch {
+  margin-bottom: 16px;
+}
+.visits .empty .calendar-actions {
+  justify-content: center;
+}
+.visits .control-grid {
+  display: grid;
+  grid-template-columns: minmax(200px, 320px) max-content max-content;
+  align-items: end;
+  gap: 12px;
+}
+.visits .calendar-nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-width: 420px;
+}
+.visits .calendar-nav .button {
+  padding: 0 10px;
+}
+.visits .calendar-nav + h2,
+.visits .week-controls + h2 {
+  margin-top: 20px;
+}
+
+/* Patient search */
+.visits .search-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: 16px;
+}
+.visits .search-layout > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.visits .search-layout .message {
+  margin: 0;
+}
+.visits .month-grid {
+  width: 100%;
+  min-width: 0;
+  margin-top: 12px;
+  border-spacing: 4px;
+  border-collapse: separate;
+  table-layout: fixed;
+}
+.visits .month-grid th,
+.visits .month-grid td {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+}
+.visits .month-grid th {
+  padding-bottom: 4px;
+  color: var(--subtle);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.visits .month-day {
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  color: var(--muted);
+  background: var(--surface);
+  font: inherit;
+  cursor: pointer;
+}
+.visits .month-day-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.visits .month-day-count {
+  font-size: 12px;
+}
+.visits .month-day.has-times {
+  color: var(--text);
+  background: var(--accent-soft);
+  border-color: var(--accent-soft-border);
+}
+.visits .month-day:hover:not([aria-disabled='true']) {
+  border-color: var(--accent);
+}
+.visits .month-day[aria-current] .month-day-number {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.visits .month-day[aria-pressed='true'],
+.visits .time-button[aria-pressed='true'] {
+  color: var(--pocket-accent-contrast);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.visits .month-day[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.55;
+}
+.visits .month-day:focus-visible,
+.visits .slot:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visits .day-group {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-soft);
+}
+.visits .doctor-group {
+  margin-top: 12px;
+}
+.visits .doctor-group p {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.visits .clinic {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.visits .clinic svg {
+  flex: none;
+}
+.visits .clinic span {
+  min-width: 0;
+}
+.visits .time-list,
+.visits .slot-grid {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.visits .time-list {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+/* A repeated autumn hour also shows its offset. */
+.visits .time-button {
+  width: 100%;
+  height: auto;
+  min-height: 42px;
+  padding: 4px 6px;
+  white-space: normal;
+}
+.visits .booking-review {
+  border-color: var(--accent);
+}
+.visits .booking-review dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 16px 0;
+}
+.visits .booking-review dt {
+  color: var(--muted);
+}
+.visits .booking-review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+/* Visits and slots: details, status and action keep their columns */
+.visits .visit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 180px;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-soft);
+}
+.visits .rows > .visit-row:first-child {
+  border-top: 0;
+}
+.visits .visit-details {
+  overflow-wrap: anywhere;
+}
+.visits .visit-details p {
+  margin: 2px 0;
+}
+.visits .visit-action .button {
+  width: 100%;
+}
+.visits .visit-confirm {
+  grid-column: 1 / -1;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-muted);
+}
+.visits .visit-confirm p {
+  margin: 0 0 12px;
+}
+.visits .visits-panel section {
+  margin-top: 20px;
+}
+
+/* Doctor schedule */
+.visits .week-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 220px);
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.visits .day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.visits .day-head .text-button {
+  min-height: 32px;
+  flex: none;
+}
+.visits .slot-publisher .control-grid {
+  grid-template-columns: minmax(180px, 220px) minmax(240px, 320px);
+  margin-top: 16px;
+}
+.visits .segmented {
+  height: 42px;
+}
+.visits .segment {
+  padding: 0 12px;
+}
+.visits .publisher-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 32px;
+  margin-top: 20px;
+}
+.visits .single-slot {
+  max-width: 320px;
+  margin-top: 20px;
+}
+.visits .time-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px;
+  align-items: end;
+  gap: 8px;
+  margin: 12px 0;
+}
+.visits .time-range .icon-button {
+  width: 42px;
+  height: 42px;
+}
+.visits .time-range [aria-invalid='true'] {
+  border-color: var(--error-border);
+}
+.visits .range-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--error-text);
+  font-size: 13px;
+}
+.visits .slot-grid {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.visits .slot {
+  min-height: 42px;
+  padding: 6px 12px;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.visits label.slot {
+  cursor: pointer;
+}
+.visits .slot input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.visits .slot small {
+  font-size: 12px;
+}
+.visits .slot.is-on {
+  color: var(--text);
+  background: var(--accent-soft);
+  border-color: var(--accent-soft-border);
+}
+.visits .slot.is-fixed {
+  background: var(--surface-muted);
+  border-style: dashed;
+}
+.visits .publish-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-soft);
+}
+.visits .publish-bar p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.visits .publish-bar span {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.visits .publish-bar .button {
+  flex: none;
+}
+
+@media (max-width: 900px) {
+  .visits .search-layout,
+  .visits .publisher-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .visits .publisher-layout {
+    gap: 20px;
+  }
+}
+
+@media (max-width: 700px) {
+  .visits .panel {
+    padding: 16px;
+  }
+  .visits .control-grid,
+  .visits .slot-publisher .control-grid,
+  .visits .week-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .visits .view-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .visits .view-switch .button {
+    padding: 0 8px;
+  }
+  .visits .month-grid {
+    border-spacing: 2px;
+  }
+  .visits .month-day {
+    min-height: 48px;
+  }
+  .visits .month-day-word {
+    display: none;
+  }
+  .visits .visit-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: start;
+  }
+  .visits .visit-action {
+    grid-column: 1 / -1;
+  }
+  .visits .visit-action:empty {
+    display: none;
+  }
+  .visits .publish-bar,
+  .visits .load-problem {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .visits .calendar-actions .button,
+  .visits .load-problem .button {
+    flex: 1 1 100%;
+  }
 }
