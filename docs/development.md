@@ -4,7 +4,8 @@ Run commands from this repository root unless a step gives another directory.
 
 ## Getting started
 
-Requires Node.js 20+ and npm.
+Use the Node.js version pinned in `.nvmrc` and npm. This matches CI and the
+container builds. Older Node versions can fail the test dependencies' engine checks.
 
 ```bash
 npm ci

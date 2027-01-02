@@ -6,7 +6,7 @@ appointment slots. Administrators manage invitations, doctor verification, and a
 
 ## Before you start
 
-- Install Node.js 20 or later and npm.
+- Use the Node.js version pinned in `.nvmrc` and install npm.
 - Start the
   [backend and local Hanko services](https://github.com/Disease-Prediction-ASET26/disease-prediction-be/tree/develop/docs).
 - For all application containers, use the
