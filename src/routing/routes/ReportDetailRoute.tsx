@@ -73,6 +73,7 @@ function Detail({ assessment }: { assessment: AssessmentDetail }) {
   const symptoms = assessment.confirmedSymptoms ?? [];
   const result = assessment.result ?? null;
   const urgency = result?.highestUrgency ?? null;
+  const specialty = [...(result?.predictions ?? [])].sort((a, b) => a.rank - b.rank)[0]?.specialty;
   const canSend =
     assessment.status === 'COMPLETED' &&
     report.status === 'DRAFT' &&
@@ -113,6 +114,15 @@ function Detail({ assessment }: { assessment: AssessmentDetail }) {
       />
 
       <UrgencyBanner urgency={urgency} redFlags={result?.redFlags} />
+      {assessment.status === 'COMPLETED' && result && urgency !== 'EMERGENCY' && (
+        <Link
+          className="button secondary"
+          to={PATHS.appointments}
+          state={{ find: true, specialty }}
+        >
+          Find a specialist
+        </Link>
+      )}
 
       <section className="panel report-section" aria-labelledby="shared-heading">
         <h2 id="shared-heading">Symptoms shared</h2>

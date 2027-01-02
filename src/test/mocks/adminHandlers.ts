@@ -213,6 +213,7 @@ export const adminHandlers = [
       fullName: body.fullName,
       role: body.role,
       specialty: body.specialty ?? null,
+      clinic: body.clinic ?? null,
       status: 'PENDING',
       invitedBy: ADMIN_ID,
       createdAt: '2026-12-07T09:00:00Z',

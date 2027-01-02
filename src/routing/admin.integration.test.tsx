@@ -81,6 +81,15 @@ describe('admin console (integration)', () => {
       await userEvent.type(screen.getByLabelText('Full name'), 'Dr Ion');
       expect(send).toBeDisabled();
       await userEvent.selectOptions(screen.getByLabelText('Specialty'), 'Neurology');
+      expect(screen.getByLabelText('Clinic')).toHaveValue(
+        'Demo Clinic Copou, Strada Exemplu 1, Iași (fictional)',
+      );
+      await userEvent.selectOptions(screen.getByLabelText('Clinic'), 'Enter another clinic');
+      expect(send).toBeDisabled();
+      await userEvent.type(
+        screen.getByLabelText('Public clinic name and address'),
+        'Test Clinic, 2 Example Road',
+      );
       await userEvent.click(send);
 
       expect(await screen.findByRole('status')).toHaveTextContent(
@@ -91,6 +100,7 @@ describe('admin console (integration)', () => {
         fullName: 'Dr Ion',
         role: 'DOCTOR',
         specialty: 'Neurology',
+        clinic: 'Test Clinic, 2 Example Road',
       });
       const list = await screen.findByRole('list', { name: 'Invitations' });
       await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(3));
@@ -102,6 +112,7 @@ describe('admin console (integration)', () => {
       await screen.findByRole('list', { name: 'Invitations' });
 
       await userEvent.selectOptions(screen.getByLabelText('Role'), 'ADMIN');
+      expect(screen.queryByLabelText('Clinic')).not.toBeInTheDocument();
       expect(screen.queryByLabelText('Specialty')).not.toBeInTheDocument();
       await userEvent.type(screen.getByLabelText('Email'), 'mara@example.com');
       await userEvent.type(screen.getByLabelText('Full name'), 'Mara');

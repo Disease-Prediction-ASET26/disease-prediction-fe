@@ -143,10 +143,56 @@ describe('app shell and workspaces (integration)', () => {
     });
   });
 
-  it('appointments show that booking is not available yet, with no sample data', () => {
+  it('books a specialist and cancels the confirmed visit', async () => {
+    const slot = {
+      slotId: 'abc',
+      startsAt: new Date(Date.now() + 86400000).toISOString(),
+      doctorName: 'Dr Test',
+      specialty: 'Cardiology',
+      address: 'Test Clinic',
+    };
+    const visit = { ...slot, appointmentId: 'visit' };
+    let booked = false;
+    let cancelled = false;
+    server.use(
+      http.get('*/api/appointments', () =>
+        HttpResponse.json({
+          entries: booked
+            ? [
+                {
+                  ...visit,
+                  ...(cancelled
+                    ? { cancelledBy: 'PATIENT', cancelledAt: new Date().toISOString() }
+                    : {}),
+                },
+              ]
+            : [],
+        }),
+      ),
+      http.get('*/api/availability', () => HttpResponse.json({ entries: [slot] })),
+      http.post('*/api/appointments', async ({ request }) => {
+        expect(await request.json()).toEqual({ slotId: 'abc', requestId: expect.any(String) });
+        booked = true;
+        return HttpResponse.json(visit, { status: 201 });
+      }),
+      http.post('*/api/appointments/visit/cancel', () => {
+        cancelled = true;
+        return HttpResponse.json({
+          ...visit,
+          cancelledBy: 'PATIENT',
+          cancelledAt: new Date().toISOString(),
+        });
+      }),
+    );
     renderAppAt(PATHS.appointments);
-
-    expect(screen.getByRole('heading', { name: 'Booking is not available yet' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Find a specialist' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Dr Test/ }));
+    const review = screen.getByRole('region', { name: 'Confirm your visit' });
+    expect(within(review).getByText('Test Clinic')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Cancel appointment/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm cancellation' }));
+    expect(await screen.findByText(/Cancelled by patient/)).toBeVisible();
   });
 
   describe('doctor workspace', () => {

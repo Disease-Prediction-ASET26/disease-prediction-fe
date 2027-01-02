@@ -149,7 +149,7 @@ function PatientDashboard({ profile }: { profile: Profile }) {
         <li className="stat">
           <div>
             <small>Appointments</small>
-            <strong>Not available yet</strong>
+            <Link to={PATHS.appointments}>View visits</Link>
           </div>
         </li>
       </ul>

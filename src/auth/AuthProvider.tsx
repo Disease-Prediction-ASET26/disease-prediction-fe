@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AuthClient } from './AuthClient';
 import type { AuthState, AuthStatus } from './AuthContext';
 import { AuthContext } from './AuthContext';
@@ -19,32 +19,42 @@ export function AuthProvider({ client, initialStatus = 'loading', children }: Au
   const [status, setStatus] = useState<AuthStatus>(initialStatus);
   const [logoutError, setLogoutError] = useState(false);
   const [logoutPending, setLogoutPending] = useState(false);
+  const sessionRevision = useRef(0);
+
+  const transitionSession = useCallback((next: AuthStatus) => {
+    sessionRevision.current += 1;
+    setStatus(next);
+  }, []);
 
   useEffect(() => {
     let active = true;
+    const revisionAtStart = sessionRevision.current;
     client
       .hasSession()
       .then((valid) => {
-        if (active) setStatus(valid ? 'authenticated' : 'anonymous');
+        if (active && sessionRevision.current === revisionAtStart) {
+          setStatus(valid ? 'authenticated' : 'anonymous');
+        }
       })
       .catch(() => {
-        if (active) setStatus('anonymous');
+        if (active && sessionRevision.current === revisionAtStart) setStatus('anonymous');
       });
-    const stopCreated = client.onSessionCreated(() => setStatus('authenticated'));
-    const stopEnded = client.onSessionEnded(() => setStatus('anonymous'));
+    const stopCreated = client.onSessionCreated(() => transitionSession('authenticated'));
+    const stopEnded = client.onSessionEnded(() => transitionSession('anonymous'));
     return () => {
       active = false;
       stopCreated();
       stopEnded();
     };
-  }, [client]);
+  }, [client, transitionSession]);
 
   const logout = useCallback(async () => {
     setLogoutError(false);
     setLogoutPending(true);
+    const revisionAtStart = ++sessionRevision.current;
     try {
       await client.logout();
-      setStatus('anonymous');
+      if (sessionRevision.current === revisionAtStart) setStatus('anonymous');
       return true;
     } catch {
       // The SDK may have cleared its local token, but revocation was not confirmed.
@@ -56,9 +66,9 @@ export function AuthProvider({ client, initialStatus = 'loading', children }: Au
   }, [client]);
 
   const handleUnauthorized = useCallback(() => {
-    setStatus('anonymous');
+    transitionSession('anonymous');
     void client.logout().catch(() => undefined);
-  }, [client]);
+  }, [client, transitionSession]);
 
   const value = useMemo<AuthState>(
     () => ({ status, client, logout, logoutError, logoutPending, handleUnauthorized }),

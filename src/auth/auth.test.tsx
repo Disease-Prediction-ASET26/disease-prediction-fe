@@ -53,6 +53,31 @@ describe('AuthProvider', () => {
     expect(screen.getByText('status: anonymous')).toBeInTheDocument();
   });
 
+  it('does not let a stale startup check overwrite a newer session event', async () => {
+    const auth = new FakeAuthClient(false);
+    let resolveSession: (valid: boolean) => void = () => undefined;
+    auth.hasSession = () =>
+      new Promise((resolve) => {
+        resolveSession = resolve;
+      });
+
+    render(
+      <AuthProvider client={auth}>
+        <Status />
+      </AuthProvider>,
+    );
+
+    act(() => auth.completeLogin());
+    expect(screen.getByText('status: authenticated')).toBeInTheDocument();
+
+    await act(async () => {
+      resolveSession(false);
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('status: authenticated')).toBeInTheDocument();
+  });
+
   it('logout ends the session in Hanko', async () => {
     const auth = new FakeAuthClient(true);
     render(

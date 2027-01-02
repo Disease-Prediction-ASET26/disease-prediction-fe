@@ -178,6 +178,7 @@ function UserRow({ user, onChanged }: { user: AdminUser; onChanged: () => void }
           </strong>
           <small>
             {user.email} · {ROLE_LABELS[user.role]}
+            {user.clinic && <> {user.clinic} </>}
             {user.specialty && ` · ${user.specialty}`} · joined {formatDate(user.createdAt)}
           </small>
           {!active && (
