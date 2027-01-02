@@ -1,83 +1,116 @@
 # Frontend telemetry and browser security
 
-## Client runtime error telemetry
+Use this guide to understand browser error reports, read the container logs, or check the browser
+security policy. Run commands from the frontend repository root.
 
-When `AuthContext` reports an authenticated session, the app sends bounded React root, browser, and
-API server errors to `POST /api/telemetry/client-errors` through the same Bearer-authenticated fetch
-wrapper as other API calls. The JSON body contains `kind`, `error_type`, and `route_group`, plus
-`failed_trace_id` only for an API 5xx response with a valid trace ID. Event kinds, error types, and
-route groups come from fixed lists in [`clientErrorTelemetry.ts`](../src/observability/). The client
-never sends an error message, stack or component stack, raw URL or query, request body, DOM content,
-or browser error text. API errors are reported only for HTTP 5xx responses; the telemetry endpoint
-is excluded to prevent recursion. The frontend accepts `X-Trace-Id` only when it is exactly 32
-lowercase hex characters and not all zero. It sends no cookies or referrer. Error reports are best
-effort: failed requests are dropped without retry, repeated kind/type/route/trace combinations are
-deduplicated for 60 seconds, and at most 20 reports are attempted per loaded page session.
-`route_group` is one of `PUBLIC`, `ONBOARDING`, `ACCOUNT`, `PATIENT`, `DOCTOR`, `ADMIN`, or
-`UNKNOWN`; invite tokens and other path values are never sent. No telemetry SDK is loaded. The
-paired backend route must be available before enabling this client in a deployment; until then the
-app drops the failed report without affecting the user interface.
+For dashboards, collector rules, retention, and alerts, use the
+[GitOps observability guides](https://github.com/Disease-Prediction-ASET26/disease-prediction-gitops/tree/main/docs/observability).
+The
+[project architecture](https://github.com/Disease-Prediction-ASET26/disease-prediction-docs/blob/main/project/architecture.md)
+explains how the services connect.
 
-## Nginx logs and security headers
+## Follow a failed request
 
-Nginx access logs keep a fixed method and route category, HTTP status, request duration in seconds,
-and a single numeric upstream status when available. `request_time_s` covers Nginx from the first
-request byte through the last response byte. `upstream_time_s` is included only when Nginx reports
-one numeric upstream response duration; it is omitted for requests without an upstream and for
-multi-attempt values. Neither duration includes browser rendering or time before the request reaches
-the frontend. Both are log fields, not indexed labels. For `/api/` proxy requests, Nginx removes
-caller-supplied W3C `traceparent`, `tracestate`, and `baggage` instead of creating a parent span
-that it cannot export. The backend creates the server root span according to its configured sampler,
-and the AI service follows the backend context. Nginx copies the backend's `X-Trace-Id` only when it
-is a non-zero, lowercase, 32-character hexadecimal ID. The access record and API response use that
-same validated ID; if the backend omits or returns an invalid ID, neither contains one. Nginx does
-not export a span, so Tempo contains backend and AI spans while the Nginx access record provides
-frontend route timing and the trace link. Browser 5xx telemetry can link to the same backend trace
-using the response header. Trace IDs stay out of metric labels. Incoming trace headers are never
-logged or forwarded. Other requests have no trace ID. Logs omit client addresses, query strings,
-Referer, arbitrary user agents, and request bodies. Unknown methods become `OTHER`. Known SPA and
-API routes keep fixed route templates; every dynamic invitation, assessment, report, and user ID is
-replaced with a constant placeholder such as `/invite/:token` or `/api/assessments/:assessmentId`.
-The `/assessment/result` and `/assessment/emergency` page paths are both recorded as `/assessment`
-because those page names reveal outcome or urgency. Their API route, status, and timing remain
-available for operations. Unknown paths become `/unmatched`. Successful Kubernetes probes retain
-their bounded `kube-probe` identifier so log collection can discard them. Single-page app routes can
-retain their route template even when Nginx serves `index.html`. Browser error reports retain the
-fixed `/api/telemetry/client-errors` endpoint; their request bodies are never logged.
+1. Open **Application Logs and Errors** in Grafana and select the environment and frontend.
+2. Find the fixed route template, response status, and request duration in the Nginx access record.
+3. For an API request, use its validated `trace_id` to open the backend trace in Tempo.
+4. Check backend and prediction spans. Nginx supplies timing and the trace link; it does not export
+   a span.
 
-The matching GitOps pipeline must validate and retain the bounded trace ID and numeric timings as
-log fields; it must not index paths, trace IDs, or timings as Loki labels. Validated trace IDs
-connect frontend access records to backend spans. Backend root spans use the HTTP method and a fixed
-route template, such as `GET /api/me`; dynamic IDs and query strings are omitted from span names.
-The prediction telemetry dashboard shows five-minute p95 request and upstream timing for the
-frontend.
+A trace or log can be missing because of sampling, collection limits, or delivery failures. Use the
+GitOps guide to check collection health before treating missing data as a successful request.
 
-Nginx cannot remove request URLs from its built-in HTTP error messages, so the image discards those
-messages. Use access-log status and upstream status to identify failures; connection details and
-other HTTP error text are unavailable. Process and startup configuration errors still reach the
-container log. Check upstream proxies and external log systems separately for token exposure. To
-check a locally built dev image, run from the frontend repository root:
+## Browser error reports
+
+The app reports runtime errors only while `AuthContext` has an authenticated session. It sends
+`POST /api/telemetry/client-errors` with the same Bearer-authenticated fetch wrapper as other API
+calls. The request sends no cookies or referrer. No telemetry SDK is loaded.
+
+| Field             | Meaning                                                                        |
+| ----------------- | ------------------------------------------------------------------------------ |
+| `kind`            | A fixed React root, browser, or API server error category.                     |
+| `error_type`      | An approved error type. API response errors use `UNKNOWN`.                     |
+| `route_group`     | `PUBLIC`, `ONBOARDING`, `ACCOUNT`, `PATIENT`, `DOCTOR`, `ADMIN`, or `UNKNOWN`. |
+| `failed_trace_id` | Optional link to an API 5xx response's trace. Other reports omit it.           |
+
+Reports never contain error messages, stacks, component stacks, raw URLs, query values, request
+bodies, page content, or browser error text. Route groups do not include invitation tokens or IDs.
+The fixed lists and report limits are defined in [the observability source](../src/observability/).
+
+The client reports API responses only for HTTP 5xx. It excludes the telemetry endpoint to prevent a
+report loop. A failed report is dropped without retry. Each loaded page attempts at most 20 reports
+and suppresses repeated kind, type, route, and trace combinations for 60 seconds. The matching
+backend endpoint must be deployed; a failed telemetry request does not interrupt the interface.
+
+## Read Nginx access logs
+
+Nginx writes a fixed method, route template, response status, and numeric timing fields.
+
+| Field             | How to read it                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Route             | A reviewed page or API template. Dynamic IDs become placeholders, such as `/invite/:token`. Unknown paths become `/unmatched`. |
+| `request_time_s`  | Seconds from Nginx receiving the first request byte to sending the last response byte.                                         |
+| `upstream_time_s` | One numeric upstream response duration. Omitted when there is no upstream or Nginx reports multiple attempts.                  |
+| Upstream status   | One numeric upstream status, when available.                                                                                   |
+| Trace ID          | A validated backend trace ID for an API proxy request, when the backend returns one.                                           |
+
+These durations exclude browser rendering and time before the request reaches Nginx. Request
+duration includes sending the response to the client. The prediction dashboard uses these values to
+show five-minute p95 frontend timing.
+
+Known single-page application routes retain their route templates when Nginx serves `index.html`.
+Both `/assessment/result` and `/assessment/emergency` are logged as `/assessment` because their page
+names reveal an outcome. API status and timing remain available. Unknown methods become `OTHER`.
+Successful Kubernetes probes keep a fixed `kube-probe` marker so the collector can discard them.
+
+Logs omit client addresses, query strings, referrers, arbitrary user agents, headers, and request
+bodies. The browser error endpoint keeps only its fixed route; its report body is never logged.
+
+### Trace links
+
+For `/api/` requests, Nginx removes caller-supplied `traceparent`, `tracestate`, and `baggage`
+headers. The backend creates its server root span and the prediction service follows that context.
+Incoming trace headers are never logged or forwarded.
+
+Nginx accepts `X-Trace-Id` only when it is a nonzero, lowercase, 32-character hexadecimal ID. The
+API response and access record use that same validated ID. An absent or invalid ID is omitted from
+both. Other frontend requests have no trace ID. Browser 5xx reports can use this response header to
+link to the original failed request.
+
+The GitOps collector keeps route, trace ID, and timings as log fields or metadata. It must not turn
+them into Loki index labels. Trace IDs must also stay out of metric labels.
+
+### Check access-log privacy
+
+Nginx's built-in HTTP error text can contain raw request URLs, so the image discards that text. Use
+access status and upstream status to inspect HTTP failures. Process and startup configuration errors
+still reach the container log. Check upstream proxies separately for token exposure.
+
+Build the development image and run the local log checks:
 
 ```bash
 docker build -f Dockerfile.dev -t pocket-doc-invitation-log-test .
 python3 tests/nginx-invitation-logs.py
 ```
 
-The development Nginx image enforces a Content Security Policy (CSP). The production image defaults
-to report-only. To change the mode, set `CSP_HEADER_NAME` at runtime to either
-`Content-Security-Policy` or `Content-Security-Policy-Report-Only` and restart the container. The
-policy permits the Hanko origin set by `VITE_HANKO_API_URL` at build time. You can override that
-origin with `CSP_HANKO_ORIGIN` at runtime; this does not change the frontend bundle. If
-`VITE_API_BASE_URL` points to another origin, update the policy before enforcement.
+## Browser security policy
 
-Nginx generates a cryptographically random script nonce for each request. It returns HTTP 503 if
-nonce generation fails. Cloudflare uses the nonce for its injected security script. HTML responses
-use `no-store` so a cached response cannot reuse the nonce. The policy permits inline styles for
-Hanko Elements. Production remains report-only until registration, Google login, passkeys, profile
-settings and logout have been checked in that environment. Report-only violations appear in the
-browser console; the app does not collect reports.
+The development image enforces a Content Security Policy (CSP). Production uses report-only mode
+until its sign-in and account flows have been checked through Cloudflare and Hanko.
 
-To check the policy headers locally, run from this repository root:
+| Setting              | Effect                                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `CSP_HEADER_NAME`    | Runtime choice: `Content-Security-Policy` or `Content-Security-Policy-Report-Only`. Restart the container after changing it. |
+| `VITE_HANKO_API_URL` | Build-time Hanko origin allowed by the policy and used by the app.                                                           |
+| `CSP_HANKO_ORIGIN`   | Runtime override for the policy's Hanko origin. It does not change the app bundle.                                           |
+| `VITE_API_BASE_URL`  | If this points to another origin, update the policy before enforcing it.                                                     |
+
+Nginx generates a cryptographically random script nonce for each request and returns 503 if it
+cannot create one. Cloudflare uses the nonce for its injected security script. HTML responses use
+`no-store` to prevent nonce reuse from a cached response. Inline styles remain allowed for Hanko
+Elements.
+
+Build both images and check the response headers locally:
 
 ```bash
 docker build -f Dockerfile.dev -t pocket-csp-frontend:dev .
@@ -85,4 +118,6 @@ docker build -f Dockerfile.prod -t pocket-csp-frontend:prod .
 python3 tests/csp_headers.py
 ```
 
-These checks do not replace a browser test through Cloudflare and Hanko.
+Then check registration, Google login, passkeys, profile settings, and logout through the deployed
+Cloudflare and Hanko path. Report-only violations appear in the browser console; the app does not
+collect CSP reports. The local header checks do not replace this browser check.
