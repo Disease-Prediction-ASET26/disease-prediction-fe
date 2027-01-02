@@ -5,6 +5,7 @@ import { FakeAuthClient } from '../test/FakeAuthClient';
 import { patientProfile, problem } from '../test/mocks/fixtures';
 import {
   backend,
+  CONSENTS_URL,
   profileServerErrorHandler,
   PROFILE_URL,
   receivedProfileRequests,
@@ -139,6 +140,37 @@ describe('authentication flow (integration)', () => {
     await act(() => router.navigate(PATHS.assessment));
     expect(await textbox()).toBeInTheDocument();
     expect(receivedProfileRequests.filter((r) => r.path === '/api/me/consents')).toHaveLength(2);
+  });
+
+  it('ignores a previous session’s late consent response after an account switch', async () => {
+    let release!: () => void;
+    let markStarted!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    server.use(
+      http.post(CONSENTS_URL, async () => {
+        markStarted();
+        await pending;
+        return HttpResponse.json({ ...patientProfile, consentGranted: false });
+      }),
+    );
+    const auth = new FakeAuthClient(true);
+    renderApp({ entries: [PATHS.account], auth });
+    await userEvent.click(await screen.findByRole('button', { name: 'Withdraw consent' }));
+    await started;
+
+    backend.profile = { ...patientProfile, id: 'another-patient', fullName: 'Another Patient' };
+    act(() => auth.completeLogin());
+    await waitFor(() =>
+      expect(within(screen.getByRole('main')).getByText('Another Patient')).toBeVisible(),
+    );
+    await act(async () => release());
+    expect(within(screen.getByRole('main')).getByText('Another Patient')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Give consent' })).not.toBeInTheDocument();
   });
 
   it('a session that ends (expiry, logout elsewhere) sends the user to /login', async () => {

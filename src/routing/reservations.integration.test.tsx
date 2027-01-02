@@ -89,6 +89,43 @@ describe('patient search', () => {
     expect(requests).toHaveLength(2);
   });
 
+  it('shows cached availability on return but waits for fresh times before booking', async () => {
+    await search();
+    await summary('February 2027: 6 open times');
+    await userEvent.click(screen.getByRole('button', { name: 'My visits' }));
+
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get('*/api/availability', async ({ request }) => {
+        await pending;
+        return HttpResponse.json({ entries: inRange(open.slice(1), new URL(request.url)) });
+      }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Find a specialist' }));
+    expect(screen.getByText('February 2027: 6 open times')).toBeVisible();
+    expect(screen.getByRole('button', { name: /^09:00 – 09:30/ })).toBeDisabled();
+
+    await act(async () => release());
+    await summary('February 2027: 5 open times');
+    expect(screen.queryByRole('button', { name: /^09:00 – 09:30/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^09:30 – 10:00/ })).toBeEnabled();
+  });
+
+  it('does not confirm a selected time that disappears during refresh', async () => {
+    await search();
+    await summary('February 2027: 6 open times');
+    await userEvent.click(screen.getByRole('button', { name: /^09:00 – 09:30/ }));
+    expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeEnabled();
+
+    open = open.slice(1);
+    act(() => window.dispatchEvent(new Event('focus')));
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be confirmed');
+    expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+  });
+
   it('keeps the specialty but not the dates when the month changes', async () => {
     await search();
     await summary('February 2027: 6 open times');

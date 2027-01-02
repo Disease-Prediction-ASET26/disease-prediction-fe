@@ -16,6 +16,7 @@
 .visits h2 {
   margin: 0;
   font-size: 18px;
+  font-weight: 500;
 }
 .visits h2:focus,
 .visits .message:focus,
@@ -30,13 +31,14 @@
 .visits h3 {
   margin: 0;
   font-size: 15px;
+  font-weight: 500;
 }
 .visits .field {
   min-width: 0;
   margin: 0;
   color: var(--text-strong);
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 500;
 }
 .visits .field select,
 .visits .field input {
@@ -259,7 +261,7 @@
 .visits .booking-review dd {
   margin: 0;
   overflow-wrap: anywhere;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* Visits and slots: details, status and action keep their columns */

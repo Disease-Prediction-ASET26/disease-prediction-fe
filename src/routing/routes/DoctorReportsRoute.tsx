@@ -5,8 +5,10 @@ import { useDoctorApiClient } from '../../api/DoctorApiContext';
 import type { DoctorReportDetail } from '../../api/HttpDoctorApiClient';
 import { useProfile } from '../../application/ProfileContext';
 import { useLoad } from '../../application/useLoad';
+import { useInvalidateResources } from '../../application/resourceCache';
 import { PredictionResultView } from '../../components/PredictionResultView';
 import { Badge, EmptyState, PageHeader } from '../../components/ui/Layout';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { UrgencyBanner } from '../../components/UrgencyBanner';
 import { formatDate, reportStatusLabel, urgencyLabel } from '../../domain/history';
 import { toDisplayName } from '../../domain/symptoms';
@@ -44,12 +46,12 @@ function PendingVerification() {
 function DoctorInbox() {
   const client = useDoctorApiClient();
   const load = useCallback(() => client.listReports(), [client]);
-  const { state, reload } = useLoad(load, 'doctor-inbox');
+  const { state, reload } = useLoad(load, 'doctor-inbox', 'doctor:inbox');
 
   return (
     <main>
       <PageHeader title="Assessment inbox" description="Patient reports assigned to you." />
-      {state.status === 'loading' && <p role="status">Loading your inbox…</p>}
+      {state.status === 'loading' && <Skeleton label="Loading your inbox…" />}
       {state.status === 'error' && <LoadError message={state.message} retry={reload} />}
       {state.status === 'success' && (
         <section className="panel" aria-label="Assigned reports">
@@ -95,7 +97,7 @@ function DoctorReport({ reportId }: { reportId: string }) {
       <Link className="text-button back-link" to={PATHS.doctorAssessments}>
         ← Back to assessment inbox
       </Link>
-      {state.status === 'loading' && <p role="status">Loading the report…</p>}
+      {state.status === 'loading' && <Skeleton label="Loading the report…" variant="detail" />}
       {state.status === 'error' && <LoadError message={state.message} retry={reload} />}
       {state.status === 'success' && <ReviewForm initialReport={state.data} />}
     </main>
@@ -104,6 +106,7 @@ function DoctorReport({ reportId }: { reportId: string }) {
 
 function ReviewForm({ initialReport }: { initialReport: DoctorReportDetail }) {
   const client = useDoctorApiClient();
+  const invalidate = useInvalidateResources();
   const [report, setReport] = useState(initialReport);
   const [notes, setNotes] = useState(initialReport.clinicalNotes ?? '');
   const [saving, setSaving] = useState(false);
@@ -118,6 +121,7 @@ function ReviewForm({ initialReport }: { initialReport: DoctorReportDetail }) {
     setError(null);
     try {
       const reviewed = await client.reviewReport(report.id, notes.trim());
+      invalidate();
       setReport(reviewed);
       setNotes(reviewed.clinicalNotes ?? '');
       setSaved(true);

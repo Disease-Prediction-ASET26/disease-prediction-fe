@@ -18,6 +18,7 @@ import {
 import { PATHS } from '../../routing/paths';
 import { Icon } from '../ui/Icon';
 import { EmptyState } from '../ui/Layout';
+import { Skeleton } from '../ui/Skeleton';
 import { CalendarNotice, LoadProblem } from './CalendarNotice';
 import { MonthCalendar } from './MonthCalendar';
 
@@ -52,7 +53,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
   // The key is the request ID. It stays the same until another time is chosen.
   const [chosen, choose] = useState<{ visit: Visit; key: string } | null>(null);
   const { pending, notice, setNotice, run } = useCalendarAction();
-  const { data, busy, refresh } = useMonthVisits(client, 'availability', month, specialty);
+  const { data, error, busy, refresh } = useMonthVisits(client, 'availability', month, specialty);
   const results = useRef<HTMLDivElement>(null);
   const review = useRef<HTMLHeadingElement>(null);
 
@@ -117,11 +118,15 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
   }
 
   const incomplete = !!data?.problem;
+  const chosenIsAvailable =
+    !chosen || !!data?.entries.some((row) => row.slotId === chosen.visit.slotId);
   const heading = days.size
     ? `Open times on ${plural(days.size, 'selected date')}`
     : `Open times in ${monthLabel(month)}`;
   const summary = !data
-    ? `Loading ${monthLabel(month)}…`
+    ? error
+      ? 'Times could not be loaded'
+      : `Loading ${monthLabel(month)}…`
     : `${monthLabel(month)}: ${plural(rows.length, 'open time')}` +
       (days.size ? ` on ${plural(days.size, 'selected date')}` : '') +
       (incomplete ? '. Some dates could not be loaded' : '');
@@ -154,7 +159,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
           <button
             type="button"
             className="button secondary"
-            disabled={pending || !rows.length || !consent}
+            disabled={pending || busy || !!error || !rows.length || !consent}
             onClick={() => results.current?.querySelector<HTMLElement>('.time-button')?.focus()}
           >
             Earliest available
@@ -173,6 +178,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
           onRetry={() => void refresh()}
         />
       )}
+      {error && <LoadProblem text={error} onRetry={() => void refresh()} />}
 
       <div className="search-layout">
         <section className="panel month-panel" aria-label="Month">
@@ -254,11 +260,16 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
                 You can cancel at any time before the visit starts. Booking does not share your
                 report.
               </p>
+              {!busy && !error && !chosenIsAvailable && (
+                <p className="message message-warning" role="alert">
+                  This time could not be confirmed as available. Go back and choose another time.
+                </p>
+              )}
               <div className="calendar-actions">
                 <button
                   type="button"
                   className="button primary"
-                  disabled={pending}
+                  disabled={pending || busy || !!error || !chosenIsAvailable}
                   onClick={() => book(chosen)}
                 >
                   {pending ? 'Booking…' : 'Confirm booking'}
@@ -283,9 +294,10 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
           )}
           <section className="panel results-panel" aria-labelledby="results-heading">
             <h2 id="results-heading">{heading}</h2>
-            <p role="status" className="results-summary">
+            <p role={data || error ? 'status' : undefined} className="results-summary">
               {summary}
             </p>
+            {!data && !error && <Skeleton label={`Loading ${monthLabel(month)}…`} />}
             {data && !rows.length && !incomplete && (
               <EmptyState
                 icon="calendar"
@@ -347,7 +359,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
                               type="button"
                               className="button secondary time-button"
                               data-slot={row.slotId}
-                              disabled={pending || !consent}
+                              disabled={pending || busy || !!error || !consent}
                               aria-pressed={chosen?.visit.slotId === row.slotId}
                               aria-label={`${slotLabel(row.startsAt)}, ${dateLabel(day)}, ${row.doctorName}`}
                               onClick={() => {

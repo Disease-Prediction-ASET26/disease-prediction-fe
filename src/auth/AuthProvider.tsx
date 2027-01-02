@@ -19,10 +19,12 @@ export function AuthProvider({ client, initialStatus = 'loading', children }: Au
   const [status, setStatus] = useState<AuthStatus>(initialStatus);
   const [logoutError, setLogoutError] = useState(false);
   const [logoutPending, setLogoutPending] = useState(false);
+  const [sessionVersion, setSessionVersion] = useState(0);
   const sessionRevision = useRef(0);
 
   const transitionSession = useCallback((next: AuthStatus) => {
     sessionRevision.current += 1;
+    setSessionVersion((version) => version + 1);
     setStatus(next);
   }, []);
 
@@ -54,7 +56,7 @@ export function AuthProvider({ client, initialStatus = 'loading', children }: Au
     const revisionAtStart = ++sessionRevision.current;
     try {
       await client.logout();
-      if (sessionRevision.current === revisionAtStart) setStatus('anonymous');
+      if (sessionRevision.current === revisionAtStart) transitionSession('anonymous');
       return true;
     } catch {
       // The SDK may have cleared its local token, but revocation was not confirmed.
@@ -63,7 +65,7 @@ export function AuthProvider({ client, initialStatus = 'loading', children }: Au
     } finally {
       setLogoutPending(false);
     }
-  }, [client]);
+  }, [client, transitionSession]);
 
   const handleUnauthorized = useCallback(() => {
     transitionSession('anonymous');
@@ -71,8 +73,16 @@ export function AuthProvider({ client, initialStatus = 'loading', children }: Au
   }, [client, transitionSession]);
 
   const value = useMemo<AuthState>(
-    () => ({ status, client, logout, logoutError, logoutPending, handleUnauthorized }),
-    [status, client, logout, logoutError, logoutPending, handleUnauthorized],
+    () => ({
+      status,
+      sessionVersion,
+      client,
+      logout,
+      logoutError,
+      logoutPending,
+      handleUnauthorized,
+    }),
+    [status, sessionVersion, client, logout, logoutError, logoutPending, handleUnauthorized],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -104,6 +104,10 @@ body {
   background: var(--bg);
 }
 
+strong {
+  font-weight: 600;
+}
+
 button,
 input,
 textarea,
@@ -260,7 +264,7 @@ main h1:focus {
   background: transparent;
   color: var(--muted);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   text-decoration: none;
 }
@@ -274,6 +278,7 @@ main h1:focus {
 }
 
 .sidebar nav a.active {
+  font-weight: 600;
   color: var(--accent);
   background: var(--accent-soft);
 }
@@ -360,7 +365,7 @@ main h1:focus {
   border-radius: 50%;
   color: var(--accent);
   background: var(--accent-soft);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .user-menu > span {
@@ -381,6 +386,7 @@ main h1:focus {
 
 .user-menu strong {
   font-size: 13px;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
@@ -560,7 +566,7 @@ form button:disabled,
   background: transparent;
   color: var(--accent);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -620,7 +626,7 @@ form button:disabled,
 
 .emergency-note a {
   color: inherit;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .badge {
@@ -634,7 +640,7 @@ form button:disabled,
   color: var(--muted);
   background: var(--surface-muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -692,7 +698,7 @@ main > .panel + .panel {
 .panel-head h2 {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .panel-head p {
@@ -722,6 +728,63 @@ main > .panel + .panel {
   margin: 0 0 12px;
 }
 
+.skeleton {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.panel .skeleton {
+  border: 0;
+  border-radius: 0;
+}
+
+.skeleton-block {
+  padding: 20px;
+  display: grid;
+  gap: 10px;
+}
+
+.skeleton-block + .skeleton-block {
+  border-top: 1px solid var(--border-soft);
+}
+
+.skeleton-line,
+.skeleton-inline {
+  display: block;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--surface-hover);
+}
+
+.skeleton-heading {
+  width: min(45%, 220px);
+}
+
+.skeleton-copy {
+  width: min(70%, 360px);
+}
+
+.skeleton-short {
+  width: min(30%, 150px);
+}
+
+.skeleton-inline {
+  width: 110px;
+  margin-top: 8px;
+}
+
+.skeleton-stats .skeleton-content {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.skeleton-stats .skeleton-block + .skeleton-block {
+  border-top: 0;
+  border-left: 1px solid var(--border-soft);
+}
+
 .empty {
   padding: 55px 20px;
   text-align: center;
@@ -741,7 +804,7 @@ main > .panel + .panel {
 .empty h2 {
   margin: 15px 0 5px;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .empty p {
@@ -864,12 +927,13 @@ main > .panel + .panel {
 .stat small {
   color: var(--subtle);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .stat strong {
   margin-top: 5px;
   font-size: 15px;
+  font-weight: 500;
 }
 
 .stat p {
@@ -950,6 +1014,12 @@ main > .panel + .panel {
   margin: 0 -20px -20px;
   padding: 16px 20px;
 }
+
+@media (min-width: 1200px) {
+  .admin-form .clinic-field {
+    grid-column: span 2;
+  }
+}
 .pager {
   padding: 12px 18px;
   display: flex;
@@ -1001,6 +1071,7 @@ main > .panel + .panel {
 
 .row-main strong {
   font-size: 14px;
+  font-weight: 500;
 }
 
 .row-main small {
@@ -1130,7 +1201,7 @@ fieldset legend {
   margin-bottom: 7px;
   color: var(--text-strong);
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 500;
 }
 
 .field-hint {
@@ -1179,7 +1250,7 @@ fieldset {
   margin: 16px 0 8px;
   color: var(--text-strong);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .checklist-search {
@@ -1351,7 +1422,7 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
   border: 1px solid var(--border);
   border-radius: 9px;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .checklist-item input {
@@ -1403,6 +1474,10 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
   margin-top: 0;
 }
 
+.assessment-page > .skeleton {
+  margin-top: 20px;
+}
+
 .assessment-page .symptom-description textarea {
   min-height: 156px;
 }
@@ -1425,12 +1500,13 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
   background: var(--accent-soft);
   border-radius: 99px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .question-card h2 {
   margin: 22px 0 7px;
   font-size: 25px;
+  font-weight: 500;
 }
 
 .question-card > p {
@@ -1505,7 +1581,7 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
 .emergency-banner a,
 .urgent-banner a {
   color: inherit;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .emergency-banner a {
@@ -1528,29 +1604,41 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
   margin: 0 0 10px;
   color: var(--subtle);
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 
 .prediction-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 20px;
+  gap: 8px 20px;
 }
 
 .prediction-header h3 {
+  flex: 1 1 11rem;
+  min-width: 0;
   margin: 0;
   font-size: 28px;
+  font-weight: 500;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 
 .prediction-probability {
+  flex: 0 0 auto;
   color: var(--accent);
   font-size: 32px;
-  font-weight: 800;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+.page-actions {
+  margin: 24px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .prediction-description {
@@ -1558,6 +1646,10 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
   color: var(--muted);
   font-size: 14px;
   line-height: 1.6;
+}
+
+.prediction h4 {
+  font-weight: 500;
 }
 
 .prediction h4 {
@@ -1586,7 +1678,7 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
 
 .contributions .weight {
   color: var(--accent);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .precautions {
@@ -1607,7 +1699,7 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
 .precautions li::before {
   content: '✓';
   color: var(--success);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .disclaimer {
@@ -1627,9 +1719,19 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
   padding: 23px;
 }
 
+.report-appointment {
+  margin: 0 0 20px;
+}
+
+.report-appointment .text-button {
+  padding: 4px 0;
+  font-size: 14px;
+}
+
 .report-section h2 {
   margin: 0;
   font-size: 16px;
+  font-weight: 500;
 }
 
 .chips {
@@ -1724,7 +1826,7 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
 
 .profile-details dt {
   color: var(--subtle);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .profile-details dd {
@@ -1806,6 +1908,10 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
 
 /* --------------------------------------------------- onboarding and login */
 
+.onboarding-page > .lede {
+  margin-bottom: 24px;
+}
+
 .auth-page {
   width: min(100%, 1040px);
   min-height: calc(100svh - 202px);
@@ -1863,7 +1969,7 @@ form .checklist .checklist-selected-remove:not(:disabled):hover:not(.button.seco
 
 .consent-field > label {
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .consent-field .field-hint {
@@ -1892,7 +1998,12 @@ hanko-profile {
 
 hanko-profile::part(headline1) {
   font-size: 18px;
+  font-weight: 500;
   line-height: 1.3;
+}
+
+hanko-profile::part(headline2) {
+  font-weight: 500;
 }
 
 .auth-panel hanko-auth {
@@ -1906,12 +2017,13 @@ hanko-profile::part(headline1) {
   --item-height: 44px;
   --container-max-width: 100%;
   --headline1-font-size: 20px;
-  --headline1-font-weight: 700;
+  --headline1-font-weight: 500;
 }
 
 .auth-panel hanko-auth::part(headline1) {
   color: var(--text);
   font-size: 20px;
+  font-weight: 500;
   line-height: 1.25;
   margin: 0 0 12px;
 }
@@ -2056,6 +2168,13 @@ hanko-profile::part(headline1) {
   .stat-grid.admin-stats {
     grid-template-columns: 1fr;
   }
+  .skeleton-stats .skeleton-content {
+    grid-template-columns: 1fr;
+  }
+  .skeleton-stats .skeleton-block + .skeleton-block {
+    border-top: 1px solid var(--border-soft);
+    border-left: 0;
+  }
   .row-error,
   .inline-form {
     padding-left: 18px;
@@ -2196,7 +2315,7 @@ hanko-profile::part(headline1) {
 .public-nav a {
   color: var(--text);
   text-decoration: none;
-  font-weight: 650;
+  font-weight: 600;
 }
 .public-nav a:hover,
 .public-nav a:focus-visible {
@@ -2291,7 +2410,7 @@ hanko-profile::part(headline1) {
   color: var(--pocket-accent-contrast);
   box-shadow: var(--action-shadow);
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .radix-themes .landing-copy .rt-Button.rt-variant-solid:hover:not(:disabled),
 .radix-themes .landing-copy .rt-Button.rt-variant-solid:focus-visible {

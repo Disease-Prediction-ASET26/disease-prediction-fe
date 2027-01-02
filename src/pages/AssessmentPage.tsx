@@ -8,6 +8,7 @@ import { SymptomChecklist } from '../components/SymptomChecklist';
 import { UrgencyBanner } from '../components/UrgencyBanner';
 import { EMERGENCY_NUMBER } from '../components/EmergencyBanner';
 import { EmergencyNote, PageHeader } from '../components/ui/Layout';
+import { Skeleton } from '../components/ui/Skeleton';
 import type { AssessmentResponse, SymptomEntry } from '../domain/assessment';
 import { hasAnySymptomSignal, urgencyOf } from '../domain/assessment';
 
@@ -206,11 +207,7 @@ export function AssessmentPage({ onAssessmentComplete }: AssessmentPageProps) {
         </div>
       )}
 
-      {isLoading && (
-        <p className="message" role="status">
-          Analysing your symptoms…
-        </p>
-      )}
+      {isLoading && <Skeleton label="Analysing your symptoms…" variant="detail" />}
 
       {/* FR-P3: below the confidence threshold, ask one yes/no question and re-predict. */}
       {showFollowUp && pendingFollowUp && (

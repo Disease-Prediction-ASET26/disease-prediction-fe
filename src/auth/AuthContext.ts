@@ -5,6 +5,8 @@ export type AuthStatus = 'loading' | 'anonymous' | 'authenticated';
 
 export interface AuthState {
   status: AuthStatus;
+  /** Changes whenever a session starts or ends, including a new session for the same account. */
+  sessionVersion: number;
   client: AuthClient;
   /** Returns true only when Hanko confirms the session has ended. */
   logout: () => Promise<boolean>;

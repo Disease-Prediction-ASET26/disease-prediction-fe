@@ -32,10 +32,7 @@ export function DoctorDashboard({ profile }: { profile: Profile }) {
   if (profile.doctorVerified === false) {
     return (
       <main>
-        <PageHeader
-          title="Doctor dashboard"
-          description="Your doctor account is set up."
-        />
+        <PageHeader title="Doctor dashboard" description="Your doctor account is set up." />
         <section className="panel" aria-label="Verification">
           <EmptyState
             icon="clock"

@@ -81,12 +81,7 @@ export function AppointmentsRoute() {
           }}
         />
       ) : (
-        <MyVisits
-          client={client}
-          initialMonth={month}
-          initialNotice={notice}
-          onFind={() => show(true)}
-        />
+        <MyVisits client={client} initialMonth={month} initialNotice={notice} />
       )}
     </main>
   );

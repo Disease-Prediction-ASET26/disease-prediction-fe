@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAssessmentApiClient } from '../../api/AssessmentApiContext';
 import { useProfile } from '../../application/ProfileContext';
+import { useInvalidateResources } from '../../application/resourceCache';
 import { useAssessmentDetail } from '../../application/useStoredAssessments';
 import { PredictionResultView } from '../../components/PredictionResultView';
 import { UrgencyBanner } from '../../components/UrgencyBanner';
 import { Icon } from '../../components/ui/Icon';
 import { Badge, EmptyState, PageHeader } from '../../components/ui/Layout';
+import { Skeleton } from '../../components/ui/Skeleton';
 import type { AssessmentDetail } from '../../domain/history';
 import { formatDate, reportStatusLabel } from '../../domain/history';
 import { toDisplayName } from '../../domain/symptoms';
@@ -30,9 +32,7 @@ export function ReportDetailRoute() {
       {state.status === 'loading' && (
         <>
           <h1>Assessment</h1>
-          <p className="message" role="status">
-            Loading the assessment…
-          </p>
+          <Skeleton label="Loading the assessment…" variant="detail" />
         </>
       )}
 
@@ -67,6 +67,7 @@ export function ReportDetailRoute() {
 function Detail({ assessment }: { assessment: AssessmentDetail }) {
   const client = useAssessmentApiClient();
   const { profile } = useProfile();
+  const invalidate = useInvalidateResources();
   const [report, setReport] = useState(assessment.report);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -85,7 +86,9 @@ function Detail({ assessment }: { assessment: AssessmentDetail }) {
     setSending(true);
     setSendError(null);
     try {
-      setReport(await client.sendReport(assessment.id));
+      const sent = await client.sendReport(assessment.id);
+      invalidate();
+      setReport(sent);
     } catch (problem) {
       setSendError(problem instanceof Error ? problem.message : 'The report could not be sent.');
     } finally {
@@ -115,13 +118,11 @@ function Detail({ assessment }: { assessment: AssessmentDetail }) {
 
       <UrgencyBanner urgency={urgency} redFlags={result?.redFlags} />
       {assessment.status === 'COMPLETED' && result && urgency !== 'EMERGENCY' && (
-        <Link
-          className="button secondary"
-          to={PATHS.appointments}
-          state={{ find: true, specialty }}
-        >
-          Find a specialist
-        </Link>
+        <p className="report-appointment">
+          <Link className="text-button" to={PATHS.appointments} state={{ find: true, specialty }}>
+            <Icon name="calendar" size={16} /> Find a specialist <Icon name="chevron" size={16} />
+          </Link>
+        </p>
       )}
 
       <section className="panel report-section" aria-labelledby="shared-heading">
@@ -140,12 +141,6 @@ function Detail({ assessment }: { assessment: AssessmentDetail }) {
             <small>In your own words</small>
             <p>“{assessment.freeText}”</p>
           </div>
-        )}
-        {assessment.followUpRounds > 0 && (
-          <p className="report-meta">
-            <Icon name="check" size={15} /> {assessment.followUpRounds} follow-up question
-            {assessment.followUpRounds === 1 ? '' : 's'} answered
-          </p>
         )}
       </section>
 

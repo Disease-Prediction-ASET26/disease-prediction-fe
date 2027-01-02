@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { Role } from '../domain/profile';
@@ -107,6 +107,19 @@ describe('app shell and workspaces (integration)', () => {
   });
 
   describe('patient reports', () => {
+    it('does not show the previous profile’s cached reports after a new session starts', async () => {
+      const { auth } = renderAppAt(PATHS.reports);
+      expect(await screen.findByRole('link', { name: /Migraine/ })).toBeVisible();
+
+      backend.profile = { ...patientProfile, id: 'another-patient', fullName: 'Another Patient' };
+      backend.assessments = [];
+      act(() => auth.completeLogin());
+
+      expect(screen.queryByRole('link', { name: /Migraine/ })).not.toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'No assessments yet' })).toBeVisible();
+      expect(screen.queryByRole('link', { name: /Migraine/ })).not.toBeInTheDocument();
+    });
+
     it('lists the stored assessments and opens one', async () => {
       const { router } = renderAppAt(PATHS.reports);
 
@@ -117,6 +130,7 @@ describe('app shell and workspaces (integration)', () => {
       expect(rows[0]).toHaveTextContent('Not sent');
       expect(rows[0]).toHaveTextContent('Urgent');
       expect(rows[1]).toHaveTextContent('Reviewed');
+      expect(list).not.toHaveTextContent(/follow-up question/i);
 
       await userEvent.click(rows[0]);
 
@@ -131,6 +145,11 @@ describe('app shell and workspaces (integration)', () => {
       expect(screen.getByText(/bright light makes it worse/)).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Migraine' })).toBeInTheDocument();
       expect(screen.getByText('Report: Not sent')).toBeInTheDocument();
+      expect(screen.queryByText(/follow-up question.*answered/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Find a specialist' })).toHaveAttribute(
+        'href',
+        PATHS.appointments,
+      );
     });
 
     it('filters by report status and searches by condition', async () => {
@@ -161,6 +180,9 @@ describe('app shell and workspaces (integration)', () => {
       expect(
         within(screen.getByRole('main')).getByRole('link', { name: 'Start an assessment' }),
       ).toHaveAttribute('href', PATHS.assessment);
+      expect(
+        within(screen.getByRole('main')).queryByRole('link', { name: 'New assessment' }),
+      ).not.toBeInTheDocument();
     });
 
     it('offers a retry when the list cannot be loaded', async () => {

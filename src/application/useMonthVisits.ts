@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import type { AppointmentClient, View, Visit } from '../api/appointments';
+import { ApiProblemError } from '../api/errors';
 import { monthIntervals } from '../domain/clinicTime';
 import { useRefreshable } from './useRefreshable';
 
@@ -26,6 +27,8 @@ export async function loadMonth(
   for (const half of halves) {
     if (half.status === 'fulfilled')
       for (const row of half.value.entries) rows.set(row.appointmentId ?? row.slotId, row);
+    else if (half.reason instanceof ApiProblemError && [401, 403].includes(half.reason.status))
+      throw half.reason;
     else
       problem ??=
         half.reason instanceof Error ? half.reason.message : 'The calendar is unavailable.';
@@ -47,5 +50,5 @@ export function useMonthVisits(
     () => loadMonth(client, view, month, specialty),
     [client, view, month, specialty],
   );
-  return useRefreshable(load);
+  return useRefreshable(load, `calendar:${view}:${month}:${specialty}`);
 }

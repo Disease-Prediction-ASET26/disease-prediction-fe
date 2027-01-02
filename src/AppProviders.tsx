@@ -12,6 +12,7 @@ import { HttpDoctorApiClient } from './api/HttpDoctorApiClient';
 import { HttpProfileApiClient } from './api/HttpProfileApiClient';
 import { ProfileApiContext } from './api/ProfileApiContext';
 import { ProfileProvider } from './application/ProfileProvider';
+import { ResourceCacheProvider } from './application/ResourceCacheProvider';
 import { clientErrorTelemetry } from './observability/clientErrorTelemetry';
 import type { AuthClient } from './auth/AuthClient';
 import { useAuth } from './auth/AuthContext';
@@ -131,7 +132,9 @@ export function AppProviders({
       <Theme appearance={appearance} accentColor="grass" grayColor="sage" radius="medium">
         <AuthProvider client={authClient} initialStatus={initialAuthStatus}>
           <ApiClientsProvider fetchFn={fetchFn}>
-            <ProfileProvider initialProfile={initialProfile}>{children}</ProfileProvider>
+            <ProfileProvider initialProfile={initialProfile}>
+              <ResourceCacheProvider>{children}</ResourceCacheProvider>
+            </ProfileProvider>
           </ApiClientsProvider>
         </AuthProvider>
       </Theme>

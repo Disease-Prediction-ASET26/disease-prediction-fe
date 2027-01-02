@@ -1,4 +1,6 @@
 import type { LoadState } from '../../../application/useLoad';
+import { Skeleton } from '../../../components/ui/Skeleton';
+import type { SkeletonVariant } from '../../../components/ui/Skeleton';
 
 /** Shared pieces of the admin console pages (MDD Iteration 12c). */
 
@@ -7,17 +9,15 @@ export function LoadMessages<T>({
   state,
   reload,
   loadingText,
+  variant,
 }: {
   state: LoadState<T>;
   reload: () => void;
   loadingText: string;
+  variant?: SkeletonVariant;
 }) {
   if (state.status === 'loading') {
-    return (
-      <p className="message" role="status">
-        {loadingText}
-      </p>
-    );
+    return <Skeleton label={loadingText} variant={variant} />;
   }
   if (state.status === 'error') {
     return (

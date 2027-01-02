@@ -19,6 +19,13 @@ backend checks the token on every request.
 
 Select your profile in the sidebar to open account settings.
 
+Recently viewed lists and calendars can stay on screen when you return to them. The app keeps this
+data only in memory, for reuse for up to 30 seconds, and checks for updates on return. It clears the
+cache when the session, signed-in profile or its access changes, and after changes such as booking
+or sending a report.
+Assessment and clinical report details are fetched again. Booking, cancellation and slot changes
+wait for the relevant calendar to finish refreshing.
+
 In the deployed Hanko configuration, an account created with email cannot be connected to Google.
 Use email to sign in to that account. An account created with Google can also use email sign-in with
 the same address. Automatic account linking is disabled.

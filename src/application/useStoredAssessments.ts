@@ -9,7 +9,7 @@ export type { LoadState } from './useLoad';
 export function useAssessmentList() {
   const client = useAssessmentApiClient();
   const load = useCallback(() => client.listAssessments(), [client]);
-  return useLoad<AssessmentSummary[]>(load, 'list');
+  return useLoad<AssessmentSummary[]>(load, 'list', 'assessment:list');
 }
 
 /** One stored assessment (`GET /api/assessments/{id}`). */

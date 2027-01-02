@@ -30,7 +30,7 @@ typography:
   control:
     fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: '14px'
-    fontWeight: 750
+    fontWeight: 600
   landing-heading:
     fontFamily: "'Bespoke Serif', Georgia, serif"
     fontSize: 'clamp(64px, 7.5vw, 110px)'
@@ -105,6 +105,9 @@ links and fields use a 3px focus outline with a 2px offset.
   returns focus to its trigger.
 - **Panels and badges:** Panels group related content with a border. Radix badges convey status; use
   text as well as color to communicate meaning.
+- **Loading:** Use quiet, static skeletons shaped like the content and announce loading to screen
+  readers. Keep emergency guidance visible without waiting for decorative loading effects.
+- **Figures:** Administrative counts use tabular numbers with a clear label and context.
 - **Icons:** Use Lucide through the shared `Icon` component. Icons beside text are decorative; give
   icon-only controls an accessible name.
 - **Emergency guidance:** Keep the warning readable and immediate, with a clear emergency action.
