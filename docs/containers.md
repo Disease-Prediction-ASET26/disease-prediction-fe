@@ -53,6 +53,11 @@ rebuild. `API_UPSTREAM` is a runtime value for the Nginx images and defaults to
 `http://backend:8080`. Keep `VITE_API_BASE_URL` empty to use the same-origin `/api` proxy. Do not
 put secrets in `VITE_` values: they are in the browser bundle.
 
+## CI image platforms
+
+CI publishes Linux ARM64 images for the Oracle deployment. To enable AMD64 again, follow the
+[CI image platform guide](https://github.com/Disease-Prediction-ASET26/disease-prediction-ci/blob/main/docs/images.md).
+
 ## Release versions
 
 The shared CI workflow calculates release versions from Conventional Commits. The version in
