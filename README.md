@@ -52,4 +52,3 @@ Run from this repository root after `npm ci`:
 
 - [Project overview and architecture](https://github.com/Disease-Prediction-ASET26/disease-prediction-docs/tree/main/project).
 - [Lab work and models](https://github.com/Disease-Prediction-ASET26/disease-prediction-docs/tree/main/organizatorial).
-- [Shared contribution and release process](https://github.com/Disease-Prediction-ASET26/disease-prediction-docs/tree/main/project/contributing).
