@@ -4,8 +4,9 @@ import { useAuth } from '../../auth/AuthContext';
 import { LoadingView } from '../guards/LoadingView';
 import { readPendingInvitation } from '../../application/pendingInvitation';
 import { useInvitationPreview } from '../../application/useInvitationPreview';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { ROLE_LABELS } from '../navigation';
-import { readRedirectTarget } from '../paths';
+import { PATHS, readRedirectTarget } from '../paths';
 
 /**
  * `/login` — Hanko's `<hanko-auth>` handles sign-in and registration (email passcode, passkey,
@@ -30,17 +31,18 @@ export function LoginRoute() {
   }, [client]);
 
   if (status === 'authenticated') {
-    return <Navigate to={readRedirectTarget(location.state)} replace />;
+    return <Navigate to={readRedirectTarget(location.state, PATHS.home)} replace />;
   }
   if (status === 'loading') return <LoadingView />;
 
   return (
     <main className="narrow-page auth-page" aria-labelledby="sign-in-title">
       <div className="auth-intro">
-        <h1 id="sign-in-title">Sign in</h1>
+        <h1 id="sign-in-title">{invitationToken ? 'Join Pocket Doc' : 'Sign in'}</h1>
         <p className="lede">
-          Sign in or create an account to check your symptoms. Your assessments are linked to your
-          account.
+          {invitationToken
+            ? 'Sign in or create an account to accept your invitation.'
+            : 'Sign in or create an account to check your symptoms. Your assessments are linked to your account.'}
         </p>
       </div>
       <section className="auth-panel" aria-label="Sign-in options">
@@ -48,6 +50,8 @@ export function LoginRoute() {
           <div className="message message-error" role="alert">
             <p>Sign-in is unavailable right now. Please try again later.</p>
           </div>
+        ) : invitationToken && invitation.status === 'loading' ? (
+          <Skeleton label="Checking your invitation…" variant="detail" />
         ) : (
           <>
             {invited && (

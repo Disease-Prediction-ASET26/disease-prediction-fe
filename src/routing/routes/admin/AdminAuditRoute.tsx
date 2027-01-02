@@ -110,7 +110,7 @@ export function AdminAuditRoute() {
             <EmptyState icon="audit" title="No events" body="No access matches these filters." />
           ) : (
             <>
-              <ul className="rows" aria-label="Audit events">
+              <ul className="rows audit-list" aria-label="Audit events">
                 {state.data.items.map((event) => (
                   <li key={event.id}>
                     <div className="data-row admin-row">

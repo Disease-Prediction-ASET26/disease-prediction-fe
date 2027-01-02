@@ -12,7 +12,7 @@ npm ci
 npm run dev                  # http://localhost:5173
 ```
 
-The first development start or build downloads Bespoke Serif from Fontshare. The files are cached
+The first development start or build downloads Pally from Fontshare. The files are cached
 locally and served by the app; subsequent starts can use the cached copies. Run
 `npm run fonts:download` to fetch missing copies. The font files are excluded from Git under the
 [ITF Free Font License](https://www.fontshare.com/licenses/fs-1-1). The license permits using and
@@ -72,8 +72,8 @@ canonical symptom identifiers sent to the backend are unchanged.
 The landing page uses public-domain vector illustrations:
 [Stethoscope by oksmith](https://openclipart.org/detail/314248/stethoscope) (adapted and recolored),
 [Ginkgo Leaf by j4p4n](https://openclipart.org/detail/290887/gingko-leaf-green), and
-[Fern Leaf Silhouette by GDJ](https://openclipart.org/detail/314892) (recolored). Bespoke Serif is
-used for headings and the wordmark; body text uses the system sans-serif stack.
+[Fern Leaf Silhouette by GDJ](https://openclipart.org/detail/314892) (recolored). The app uses Pally
+for headings, body text and controls.
 
 Radix Themes ships a shared stylesheet. Check the production build's compressed CSS and JavaScript
 sizes with `npm run build` when adding components or dependencies. Prefer CSS for simple transitions

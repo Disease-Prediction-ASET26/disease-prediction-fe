@@ -7,6 +7,7 @@ import { useProfile } from '../../application/ProfileContext';
 import { useLoad } from '../../application/useLoad';
 import { useInvalidateResources } from '../../application/resourceCache';
 import { PredictionResultView } from '../../components/PredictionResultView';
+import { Icon } from '../../components/ui/Icon';
 import { Badge, EmptyState, PageHeader } from '../../components/ui/Layout';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { UrgencyBanner } from '../../components/UrgencyBanner';
@@ -95,7 +96,7 @@ function DoctorReport({ reportId }: { reportId: string }) {
   return (
     <main className="narrow-page">
       <Link className="text-button back-link" to={PATHS.doctorAssessments}>
-        ← Back to assessment inbox
+        <Icon name="back" size={16} /> Back to assessment inbox
       </Link>
       {state.status === 'loading' && <Skeleton label="Loading the report…" variant="detail" />}
       {state.status === 'error' && <LoadError message={state.message} retry={reload} />}

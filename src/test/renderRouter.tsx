@@ -21,8 +21,8 @@ export interface RenderAppOptions {
 /** Renders the real route table and providers in a memory router, with a fake Hanko. */
 export function renderApp({
   entries = ['/'],
-  auth = new FakeAuthClient(true),
   authStatus,
+  auth = new FakeAuthClient(authStatus !== 'anonymous'),
   profile,
 }: RenderAppOptions = {}) {
   const router = createMemoryRouter(appRoutes, { initialEntries: entries });

@@ -89,6 +89,36 @@ describe('patient search', () => {
     expect(requests).toHaveLength(2);
   });
 
+  it('disables full dates and places the selection mark below the date', async () => {
+    await search();
+    await summary('February 2027: 6 open times');
+    const full = day(/^Tuesday 2 February 2027, 0 open times/);
+    expect(full).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(full);
+    expect(full).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('February 2027: 6 open times')).toBeVisible();
+
+    const available = day(/^Saturday 6 February 2027, 2 open times/);
+    expect(available).toHaveAttribute('aria-disabled', 'false');
+    await userEvent.click(available);
+    expect(available).toHaveAttribute('aria-pressed', 'true');
+    expect(available.querySelector('.month-day-number svg')).toBeNull();
+    expect(available.querySelector('.month-day-count svg')).toBeInTheDocument();
+  });
+
+  it('clears a selected date when its last open time is taken', async () => {
+    await search();
+    await summary('February 2027: 6 open times');
+    await userEvent.click(day(/^Tuesday 9 February/));
+    await summary('February 2027: 1 open time on 1 selected date');
+
+    open = open.filter((row) => row.startsAt !== at('2027-02-09', '10:00'));
+    act(() => window.dispatchEvent(new Event('focus')));
+    await summary('February 2027: 5 open times');
+    expect(day(/^Tuesday 9 February 2027, 0 open times/)).toHaveAttribute('aria-disabled', 'true');
+    expect(day(/^Tuesday 9 February/)).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('shows cached availability on return but waits for fresh times before booking', async () => {
     await search();
     await summary('February 2027: 6 open times');
@@ -142,6 +172,34 @@ describe('patient search', () => {
     expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
   });
 
+  it('keeps the previous results labelled and disabled while the next month loads', async () => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get('*/api/availability', async ({ request }) => {
+        const url = new URL(request.url);
+        if ((url.searchParams.get('from') ?? '') >= '2027-02-28') await pending;
+        return HttpResponse.json({ entries: inRange(open, url) });
+      }),
+    );
+    await search();
+    await summary('February 2027: 6 open times');
+    await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
+
+    expect(screen.getByRole('heading', { name: 'Open times in February 2027' })).toBeVisible();
+    expect(screen.getByText('Loading March 2027…')).toBeVisible();
+    expect(screen.getByRole('button', { name: /^09:00 – 09:30/ })).toBeDisabled();
+    expect(screen.queryByRole('heading', { name: 'No open times left in March 2027' })).toBeNull();
+
+    await act(async () => release());
+    expect(
+      await screen.findByRole('heading', { name: 'No open times left in March 2027' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^09:00 – 09:30/ })).not.toBeInTheDocument();
+  });
+
   it('marks a half month as unknown instead of empty, then recovers', async () => {
     let broken = true;
     server.use(
@@ -155,6 +213,10 @@ describe('patient search', () => {
     await search();
     expect(await screen.findByRole('alert')).toHaveTextContent('February 2027 is incomplete');
     expect(day(/^Saturday 20 February 2027, availability unknown/)).toBeVisible();
+    expect(day(/^Saturday 20 February 2027, availability unknown/)).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(day(/^Saturday 6 February 2027, 0 open times/)).toBeVisible();
     expect(screen.queryByText(/No open times/)).not.toBeInTheDocument();
     broken = false;

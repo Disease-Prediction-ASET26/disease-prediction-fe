@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile } from '../application/ProfileContext';
 import { useAuth } from '../auth/AuthContext';
 import { Icon } from '../components/ui/Icon';
@@ -7,6 +7,7 @@ import { initialsOf, NAVIGATION, PUBLIC_NAVIGATION, ROLE_LABELS } from './naviga
 import { PATHS } from './paths';
 import { pageTitle } from './pageTitle';
 import { useAppearance } from '../ThemeContext';
+import { LoadingView } from './guards/LoadingView';
 
 /** Moves focus to the new view's heading after client-side navigation (not on first load). */
 function useFocusHeadingOnNavigate() {
@@ -110,6 +111,18 @@ export function RootLayout() {
     };
   }, [navOpen]);
 
+  // Avoid briefly showing public navigation while an existing session is being restored.
+  if (status === 'loading')
+    return (
+      <div className="app-shell public-shell">
+        <div className="app-main">
+          <div className="workspace">
+            <LoadingView />
+          </div>
+        </div>
+      </div>
+    );
+
   const signedIn = status === 'authenticated';
   const items =
     signedIn && profile
@@ -137,8 +150,15 @@ export function RootLayout() {
       {signedIn && (
         <aside ref={sidebarRef} className={navOpen ? 'sidebar open' : 'sidebar'} id="app-sidebar">
           <div className="logo">
-            <Logo />
-            <strong>Pocket Doc</strong>
+            <Link
+              className="brand-link"
+              to={PATHS.home}
+              aria-label="Pocket Doc home"
+              onClick={() => setNavOpen(false)}
+            >
+              <Logo />
+              <strong>Pocket Doc</strong>
+            </Link>
             <button
               type="button"
               className="icon-button mobile-close"
@@ -216,10 +236,15 @@ export function RootLayout() {
               <Icon name="menu" />
             </button>
           )}
-          <div className={signedIn ? 'mobile-brand' : 'public-brand'}>
+          <Link
+            className={signedIn ? 'mobile-brand' : 'public-brand'}
+            to={PATHS.home}
+            aria-label="Pocket Doc home"
+            onClick={() => setNavOpen(false)}
+          >
             <Logo />
             <strong>Pocket Doc</strong>
-          </div>
+          </Link>
           {!signedIn && (
             <nav className="public-nav" aria-label="Main">
               {PUBLIC_NAVIGATION.map((item) => (

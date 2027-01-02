@@ -16,6 +16,8 @@ import type { Profile } from '../../domain/profile';
 import { PATHS } from '../paths';
 import { isDeactivated } from '../../domain/profile';
 import { AccountDeactivatedView } from '../guards/AccountDeactivatedView';
+import { LoadingView } from '../guards/LoadingView';
+import { ProfileLoadError } from '../guards/ProfileLoadError';
 import { AdminDashboard } from './admin/AdminOverviewPage';
 import { DoctorDashboard } from './workspaces';
 
@@ -26,6 +28,11 @@ import { DoctorDashboard } from './workspaces';
 export function HomePage() {
   const { status } = useAuth();
   const { status: profileStatus, profile } = useProfile();
+
+  if (status === 'loading') return <LoadingView />;
+  if (status === 'authenticated' && (profileStatus === 'none' || profileStatus === 'loading'))
+    return <LoadingView label="Loading your profile…" />;
+  if (status === 'authenticated' && profileStatus === 'error') return <ProfileLoadError />;
 
   if (status === 'authenticated' && profileStatus === 'ready' && profile) {
     if (isDeactivated(profile)) return <AccountDeactivatedView />;

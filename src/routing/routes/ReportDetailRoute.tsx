@@ -26,7 +26,7 @@ export function ReportDetailRoute() {
   return (
     <main className="narrow-page">
       <Link className="text-button back-link" to={PATHS.reports}>
-        ← Back to my reports
+        <Icon name="back" size={16} /> Back to my reports
       </Link>
 
       {state.status === 'loading' && (

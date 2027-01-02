@@ -52,7 +52,9 @@ describe('app shell and workspaces (integration)', () => {
   });
 
   it('before sign-in only the public pages are offered', async () => {
-    renderApp({ entries: [PATHS.home], authStatus: 'anonymous', profile: null });
+    await act(async () => {
+      renderApp({ entries: [PATHS.home], authStatus: 'anonymous', profile: null });
+    });
 
     expect(navLinks()).toEqual(['Home', 'Sign in']);
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();

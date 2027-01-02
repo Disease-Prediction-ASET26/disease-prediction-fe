@@ -27,9 +27,7 @@ describe('navigation flow (integration)', () => {
 
       expect(menu).toHaveAttribute('aria-expanded', 'true');
       expect(
-        within(screen.getByRole('complementary')).getByRole('button', {
-          name: 'Close navigation',
-        }),
+        within(screen.getByRole('complementary')).getByRole('link', { name: 'Pocket Doc home' }),
       ).toHaveFocus();
       await user.keyboard('{Shift>}{Tab}{/Shift}');
       expect(screen.getByRole('button', { name: 'Sign out' })).toHaveFocus();
@@ -41,9 +39,33 @@ describe('navigation flow (integration)', () => {
       await user.keyboard('{Escape}');
       expect(menu).toHaveAttribute('aria-expanded', 'false');
       expect(menu).toHaveFocus();
+
+      await user.click(menu);
+      await user.click(
+        within(screen.getByRole('complementary')).getByRole('link', { name: 'Pocket Doc home' }),
+      );
+      expect(menu).toHaveAttribute('aria-expanded', 'false');
     } finally {
       requestAnimationFrame.mockRestore();
     }
+  });
+
+  it('returns to the overview from the sidebar and the mobile brand', async () => {
+    const user = userEvent.setup();
+    const { router } = renderAppAt(PATHS.assessment);
+
+    await user.click(
+      within(screen.getByRole('complementary')).getByRole('link', { name: 'Pocket Doc home' }),
+    );
+    expect(router.state.location.pathname).toBe(PATHS.home);
+    expect(await screen.findByRole('heading', { name: 'Your overview' })).toBeVisible();
+
+    await user.click(screen.getByRole('link', { name: /Start a new assessment/ }));
+    await user.click(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Pocket Doc home' }),
+    );
+    expect(router.state.location.pathname).toBe(PATHS.home);
+    expect(await screen.findByRole('heading', { name: 'Your overview' })).toBeVisible();
   });
 
   it('home → assessment via the call to action', async () => {

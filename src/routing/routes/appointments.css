@@ -1,6 +1,6 @@
 /* Reservations: /doctor/schedule and /appointments. Controls share one height and lower edge. */
 .visits .panel {
-  padding: 20px;
+  padding: var(--space-3);
 }
 .visits .panel + .panel,
 .visits .search-layout,
@@ -15,7 +15,7 @@
 }
 .visits h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-headline);
   font-weight: 500;
 }
 .visits h2:focus,
@@ -30,14 +30,14 @@
 }
 .visits h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-body);
   font-weight: 500;
 }
 .visits .field {
   min-width: 0;
   margin: 0;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--font-caption);
   font-weight: 500;
 }
 .visits .field select,
@@ -45,9 +45,9 @@
   display: block;
   width: 100%;
   min-width: 0;
-  height: 42px;
-  margin-top: 7px;
-  padding: 0 12px;
+  height: 44px;
+  margin-top: 8px;
+  padding: 0 16px;
   border: 1px solid var(--border);
   border-radius: 9px;
   color: var(--text);
@@ -56,13 +56,13 @@
   font-weight: 500;
 }
 .visits .button {
-  height: 42px;
+  height: 44px;
 }
 .visits .control-note,
 .visits .results-summary {
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--font-caption);
 }
 .visits .message-success {
   color: var(--success);
@@ -73,7 +73,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-2);
 }
 .visits .load-problem p {
   margin: 0;
@@ -83,7 +83,7 @@
 .visits .calendar-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 16px;
 }
 .visits .view-switch {
   margin-bottom: 16px;
@@ -95,7 +95,7 @@
   display: grid;
   grid-template-columns: minmax(200px, 320px) max-content max-content;
   align-items: end;
-  gap: 12px;
+  gap: 16px;
 }
 .visits .calendar-nav {
   display: grid;
@@ -104,11 +104,11 @@
   max-width: 420px;
 }
 .visits .calendar-nav .button {
-  padding: 0 10px;
+  padding: 0 8px;
 }
 .visits .calendar-nav + h2,
 .visits .week-controls + h2 {
-  margin-top: 20px;
+  margin-top: 24px;
 }
 
 /* Patient search */
@@ -126,13 +126,33 @@
 .visits .search-layout .message {
   margin: 0;
 }
+.visits .month-panel {
+  container: calendar / inline-size;
+}
+.visits .calendar-scroll {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.visits .calendar-scroll-note {
+  display: none;
+}
 .visits .month-grid {
   width: 100%;
-  min-width: 0;
-  margin-top: 12px;
+  /* Seven 44px targets plus the surrounding gaps. */
+  min-width: 340px;
+  margin-top: 16px;
   border-spacing: 4px;
   border-collapse: separate;
   table-layout: fixed;
+}
+@container calendar (max-width: 339px) {
+  .visits .calendar-scroll-note {
+    display: block;
+    margin: var(--space-1) 0 0;
+    color: var(--muted);
+    font-size: var(--font-caption);
+  }
 }
 .visits .month-grid th,
 .visits .month-grid td {
@@ -144,14 +164,14 @@
 .visits .month-grid th {
   padding-bottom: 4px;
   color: var(--subtle);
-  font-size: 12px;
+  font-size: var(--font-caption);
   letter-spacing: 0;
   text-transform: none;
 }
 .visits .month-day {
   width: 100%;
   min-height: 56px;
-  padding: 6px 2px;
+  padding: 8px 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -165,22 +185,23 @@
   cursor: pointer;
 }
 .visits .month-day-number {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--font-body);
+  font-weight: 500;
 }
 .visits .month-day-count {
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: var(--font-caption);
 }
 .visits .month-day.has-times {
   color: var(--text);
   background: var(--accent-soft);
   border-color: var(--accent-soft-border);
 }
-.visits .month-day:hover:not([aria-disabled='true']) {
-  border-color: var(--accent);
+.visits .month-day.has-times:active:not([aria-disabled='true']):not([aria-pressed='true']) {
+  background: var(--surface-pressed);
 }
 .visits .month-day[aria-current] .month-day-number {
   text-decoration: underline;
@@ -192,6 +213,17 @@
   background: var(--accent);
   border-color: var(--accent);
 }
+.visits .month-day[aria-pressed='true']:not([aria-disabled='true']):focus-visible,
+.visits .button.secondary.time-button[aria-pressed='true']:not(:disabled):focus-visible {
+  color: var(--pocket-accent-contrast);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.visits .month-day[aria-pressed='true']:not([aria-disabled='true']):active,
+.visits .button.secondary.time-button[aria-pressed='true']:not(:disabled):active {
+  background: var(--accent-pressed);
+  border-color: var(--accent-pressed);
+}
 .visits .month-day[aria-disabled='true'] {
   cursor: default;
   opacity: 0.55;
@@ -202,13 +234,37 @@
   outline-offset: 2px;
 }
 
+@media (hover: hover) {
+  .visits .month-day:hover:not([aria-disabled='true']):not(:active) {
+    border-color: var(--accent);
+  }
+  .visits
+    .month-day.has-times:hover:not([aria-disabled='true']):not([aria-pressed='true']):not(:active) {
+    background: var(--surface-hover);
+  }
+  .visits .month-day[aria-pressed='true']:not([aria-disabled='true']):hover:not(:active),
+  .visits .button.secondary.time-button[aria-pressed='true']:not(:disabled):hover:not(:active) {
+    color: var(--pocket-accent-contrast);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+}
+
+/* Reserve the empty state while a different month loads so the panel does not jump. */
+.visits .results-panel {
+  min-height: 416px;
+}
+.visits .results-panel .empty {
+  padding: 40px 8px;
+}
+
 .visits .day-group {
-  margin-top: 20px;
+  margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid var(--border-soft);
 }
 .visits .doctor-group {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 .visits .doctor-group p {
   margin: 0 0 4px;
@@ -217,9 +273,9 @@
 .visits .clinic {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--font-caption);
 }
 .visits .clinic svg {
   flex: none;
@@ -231,7 +287,7 @@
 .visits .slot-grid {
   display: grid;
   gap: 8px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -242,8 +298,8 @@
 .visits .time-button {
   width: 100%;
   height: auto;
-  min-height: 42px;
-  padding: 4px 6px;
+  min-height: 44px;
+  padding: 4px 8px;
   white-space: normal;
 }
 .visits .booking-review {
@@ -261,7 +317,7 @@
 .visits .booking-review dd {
   margin: 0;
   overflow-wrap: anywhere;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Visits and slots: details, status and action keep their columns */
@@ -270,7 +326,7 @@
   grid-template-columns: minmax(0, 1fr) 104px 180px;
   align-items: center;
   gap: 8px 16px;
-  padding: 14px 0;
+  padding: 16px 0;
   border-top: 1px solid var(--border-soft);
 }
 .visits .rows > .visit-row:first-child {
@@ -287,16 +343,16 @@
 }
 .visits .visit-confirm {
   grid-column: 1 / -1;
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: 9px;
   background: var(--surface-muted);
 }
 .visits .visit-confirm p {
-  margin: 0 0 12px;
+  margin: 0 0 16px;
 }
 .visits .visits-panel section {
-  margin-top: 20px;
+  margin-top: 24px;
 }
 
 /* Doctor schedule */
@@ -305,16 +361,16 @@
   grid-template-columns: minmax(0, 420px) minmax(0, 220px);
   align-items: end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
 }
 .visits .day-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
 }
 .visits .day-head .text-button {
-  min-height: 32px;
+  min-height: 44px;
   flex: none;
 }
 .visits .slot-publisher .control-grid {
@@ -322,31 +378,31 @@
   margin-top: 16px;
 }
 .visits .segmented {
-  height: 42px;
+  min-height: 44px;
 }
 .visits .segment {
-  padding: 0 12px;
+  padding: 0 16px;
 }
 .visits .publisher-layout {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 32px;
-  margin-top: 20px;
+  margin-top: 24px;
 }
 .visits .single-slot {
   max-width: 320px;
-  margin-top: 20px;
+  margin-top: 24px;
 }
 .visits .time-range {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
   align-items: end;
   gap: 8px;
-  margin: 12px 0;
+  margin: 16px 0;
 }
 .visits .time-range .icon-button {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
 }
 .visits .time-range [aria-invalid='true'] {
   border-color: var(--error-border);
@@ -355,14 +411,14 @@
   grid-column: 1 / -1;
   margin: 0;
   color: var(--error-text);
-  font-size: 13px;
+  font-size: var(--font-caption);
 }
 .visits .slot-grid {
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
 .visits .slot {
-  min-height: 42px;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 8px 16px;
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
@@ -370,7 +426,7 @@
   border: 1px solid var(--border);
   border-radius: 9px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--font-caption);
 }
 .visits label.slot {
   cursor: pointer;
@@ -382,7 +438,7 @@
   accent-color: var(--accent);
 }
 .visits .slot small {
-  font-size: 12px;
+  font-size: var(--font-caption);
 }
 .visits .slot.is-on {
   color: var(--text);
@@ -398,7 +454,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 20px;
+  margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid var(--border-soft);
 }
@@ -410,19 +466,24 @@
 .visits .publish-bar span {
   display: block;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--font-caption);
 }
 .visits .publish-bar .button {
   flex: none;
 }
 
+@media (max-width: 1200px) {
+  .visits .search-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 900px) {
-  .visits .search-layout,
   .visits .publisher-layout {
     grid-template-columns: minmax(0, 1fr);
   }
   .visits .publisher-layout {
-    gap: 20px;
+    gap: 24px;
   }
 }
 
@@ -444,7 +505,13 @@
     padding: 0 8px;
   }
   .visits .month-grid {
+    min-width: 324px;
     border-spacing: 2px;
+  }
+  @container calendar (min-width: 324px) {
+    .visits .calendar-scroll-note {
+      display: none;
+    }
   }
   .visits .month-day {
     min-height: 48px;
@@ -470,5 +537,17 @@
   .visits .calendar-actions .button,
   .visits .load-problem .button {
     flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .visits .month-panel {
+    padding-inline: 8px;
+  }
+  .visits .month-panel > .calendar-nav,
+  .visits .month-panel > h2,
+  .visits .month-panel > .control-note,
+  .visits .month-panel > .calendar-scroll-note {
+    margin-inline: 8px;
   }
 }

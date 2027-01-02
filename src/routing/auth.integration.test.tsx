@@ -28,8 +28,60 @@ describe('authentication flow (integration)', () => {
   it('the home page stays public', async () => {
     renderApp({ entries: [PATHS.home], auth: new FakeAuthClient(false) });
 
-    expect(screen.getByRole('heading', { name: 'Check your symptoms' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Check your symptoms' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('waits for the saved session and profile before showing the overview', async () => {
+    let restoreSession!: (valid: boolean) => void;
+    let releaseProfile!: () => void;
+    let profileStarted!: () => void;
+    const auth = new FakeAuthClient(true);
+    vi.spyOn(auth, 'hasSession').mockReturnValue(
+      new Promise((resolve) => {
+        restoreSession = resolve;
+      }),
+    );
+    const pending = new Promise<void>((resolve) => {
+      releaseProfile = resolve;
+    });
+    const started = new Promise<void>((resolve) => {
+      profileStarted = resolve;
+    });
+    server.use(
+      http.get(PROFILE_URL, async () => {
+        profileStarted();
+        await pending;
+        return HttpResponse.json(patientProfile);
+      }),
+    );
+
+    renderApp({ entries: [PATHS.home], auth });
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+    expect(screen.queryByRole('heading', { name: 'Check your symptoms' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
+
+    await act(async () => restoreSession(true));
+    await started;
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your profile');
+    expect(screen.queryByRole('heading', { name: 'Check your symptoms' })).not.toBeInTheDocument();
+    await act(async () => releaseProfile());
+    expect(await screen.findByRole('heading', { name: 'Your overview' })).toBeVisible();
+  });
+
+  it('offers to retry a failed profile check on the home page', async () => {
+    server.use(
+      profileServerErrorHandler,
+      http.post('*/api/telemetry/client-errors', () => new HttpResponse(null, { status: 204 })),
+    );
+    renderApp({ entries: [PATHS.home], auth: new FakeAuthClient(true) });
+    expect(
+      await screen.findByRole('heading', { name: 'Your profile could not be loaded' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Check your symptoms' })).not.toBeInTheDocument();
+    server.use(http.get(PROFILE_URL, () => HttpResponse.json(patientProfile)));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Your overview' })).toBeVisible();
   });
 
   it('explains sign-in and account creation options', async () => {
@@ -40,6 +92,14 @@ describe('authentication flow (integration)', () => {
       screen.getByText(/sign in or create an account to check your symptoms/i),
     ).toBeInTheDocument();
     expect(hankoAuth()).not.toBeNull();
+  });
+
+  it('returns to the public home page from the Pocket Doc brand', async () => {
+    const { router } = renderApp({ entries: [PATHS.login], auth: new FakeAuthClient(false) });
+    await screen.findByRole('heading', { name: 'Sign in' });
+    await userEvent.click(screen.getByRole('link', { name: 'Pocket Doc home' }));
+    expect(router.state.location.pathname).toBe(PATHS.home);
+    expect(await screen.findByRole('heading', { name: 'Check your symptoms' })).toBeVisible();
   });
 
   it('a signed-out visit to /assessment goes to /login and comes back after login', async () => {
@@ -54,6 +114,22 @@ describe('authentication flow (integration)', () => {
 
     expect(await textbox()).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(PATHS.assessment);
+  });
+
+  it.each([
+    ['PATIENT', 'Your overview'],
+    ['DOCTOR', 'Doctor dashboard'],
+    ['ADMIN', 'System overview'],
+  ] as const)('opens the %s overview after direct sign-in', async (role, heading) => {
+    backend.profile = { ...patientProfile, role };
+    const auth = new FakeAuthClient(false);
+    const { router } = renderApp({ entries: [PATHS.login], auth });
+    await screen.findByRole('heading', { name: 'Sign in' });
+
+    act(() => auth.completeLogin());
+
+    expect(await screen.findByRole('heading', { name: heading })).toBeVisible();
+    expect(router.state.location.pathname).toBe(PATHS.home);
   });
 
   it('first login: onboarding creates the profile with consent, then the assessment works', async () => {

@@ -1,6 +1,7 @@
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   Brain,
   CalendarDays,
   Check,
@@ -40,6 +41,7 @@ const icons = {
   plus: Plus,
   search: Search,
   chevron: ChevronRight,
+  back: ArrowLeft,
   check: Check,
   alert: AlertTriangle,
   info: Info,
@@ -57,7 +59,7 @@ const icons = {
 export type IconName = keyof typeof icons;
 
 /** Decorative icons are hidden from assistive technology. */
-export function Icon({ name, size = 19 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   const Component = icons[name];
-  return <Component size={size} strokeWidth={1.8} aria-hidden="true" focusable="false" />;
+  return <Component size={size} strokeWidth={1.5} aria-hidden="true" focusable="false" />;
 }

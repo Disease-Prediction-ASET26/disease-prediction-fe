@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { Profile } from '../domain/profile';
@@ -344,12 +344,48 @@ describe('invitation link (integration)', () => {
     });
 
     const note = await screen.findByRole('note');
+    expect(screen.getByRole('heading', { name: 'Join Pocket Doc' })).toBeVisible();
     expect(note).toHaveTextContent('You are invited as doctor.');
     expect(note).toHaveTextContent('dr.invited@example.com');
     expect(note).toHaveTextContent('Create your account');
     const auth = document.querySelector('hanko-auth');
     expect(auth).toHaveAttribute('prefilled-email', 'dr.invited@example.com');
     expect(auth).toHaveAttribute('mode', 'registration');
+  });
+
+  it('waits for the invitation before showing sign-in', async () => {
+    let release!: () => void;
+    let requestStarted!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const started = new Promise<void>((resolve) => {
+      requestStarted = resolve;
+    });
+    server.use(
+      http.post('*/api/invitations/lookup', async () => {
+        requestStarted();
+        await pending;
+        return HttpResponse.json({
+          role: 'DOCTOR',
+          email: 'dr.invited@example.com',
+          expiresAt: '2027-01-09T09:00:00Z',
+        });
+      }),
+    );
+    renderApp({
+      entries: [`/invite/${VALID_INVITATION_TOKEN}`],
+      auth: new FakeAuthClient(false),
+      authStatus: 'anonymous',
+      profile: null,
+    });
+
+    await started;
+    expect(await screen.findByRole('status')).toHaveTextContent('Checking your invitation');
+    expect(document.querySelector('hanko-auth')).toBeNull();
+    await act(async () => release());
+    await screen.findByRole('note');
+    expect(document.querySelector('hanko-auth')).toHaveAttribute('mode', 'registration');
   });
 
   it('an invited administrator is not asked for a licence number', async () => {
@@ -401,8 +437,10 @@ describe('invitation link (integration)', () => {
     expect(readPendingInvitation()).toBeNull();
   });
 
-  it('a malformed link is refused without storing anything', () => {
-    renderApp({ entries: ['/invite/not-a-token'], authStatus: 'anonymous', profile: null });
+  it('a malformed link is refused without storing anything', async () => {
+    await act(async () => {
+      renderApp({ entries: ['/invite/not-a-token'], authStatus: 'anonymous', profile: null });
+    });
     expect(
       screen.getByRole('heading', { name: 'This invitation link is not valid' }),
     ).toBeVisible();

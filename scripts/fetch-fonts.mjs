@@ -6,15 +6,14 @@ import { fileURLToPath } from 'node:url';
 // not permit redistributing the font files in this repository.
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'fonts');
 const fonts = {
-  400: 'https://cdn.fontshare.com/wf/DGL7AR63QELJFTOEASXHFYM5NAKYODNK/GYJUWP667LEHZ5W2WM5CQDIWDFJX2DFY/DLLWXFUYSJGEWBBZLWVRWRKWK2K5HHIO.woff2',
-  500: 'https://cdn.fontshare.com/wf/B6GES4QEPQGIH3SIMVROZEJB5KYRDOOZ/I2VUBXIRIDGSQRZKEUK2BCQFVFGY23IU/GYEHMKM4WLQ6PSICX7BGETP2NBT6NI6Z.woff2',
-  700: 'https://cdn.fontshare.com/wf/LJ2MIWBZLOP5ROTPIATJWJHTCINMBNEE/S7KFQDT7WDO3EXV2IMELFT6AAOX24DTM/A3D35MFKWQ3EIKAD2QI6LGKQ7ZD2BKN5.woff2',
+  400: 'https://cdn.fontshare.com/wf/H7RRPPQUKUZD2RCEKOG2EUWW2PMPGIYT/CUKSXG3REB7ZF4OU6YXUM2U3W5NYEU3I/CEHOWZ3P4TA7OGFSEAUC7EPX7SYRE24V.woff2',
+  500: 'https://cdn.fontshare.com/wf/PNZYLAZIWZGWSDKVWN7N3EFNNI7IKEIS/76V4OFN3WI2NMZTXX5EY2GKDEZ6G4ACO/M6G3U44JEMF4HNADZG3WKRAKS2U5VMIO.woff2',
 };
 
 await mkdir(root, { recursive: true });
 await Promise.all(
   Object.entries(fonts).map(async ([weight, url]) => {
-    const path = join(root, `bespoke-serif-${weight}.woff2`);
+    const path = join(root, `pally-${weight}.woff2`);
     if (
       await access(path).then(
         () => true,
@@ -31,6 +30,6 @@ await Promise.all(
     const temporary = `${path}.${process.pid}.tmp`;
     await writeFile(temporary, data);
     await rename(temporary, path);
-    console.log(`Downloaded Bespoke Serif ${weight} from Fontshare`);
+    console.log(`Downloaded Pally ${weight} from Fontshare`);
   }),
 );

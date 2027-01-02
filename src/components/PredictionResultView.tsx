@@ -1,6 +1,7 @@
 import type { PredictionResult } from '../domain/assessment';
 import { formatProbability } from '../domain/format';
 import { toDisplayName } from '../domain/symptoms';
+import { Icon } from './ui/Icon';
 
 export interface PredictionResultViewProps {
   result: PredictionResult;
@@ -71,7 +72,10 @@ export function PredictionResultView({ result }: PredictionResultViewProps) {
                 aria-label={`Precautions for ${topPrediction.diseaseName}`}
               >
                 {precautions.map((precaution) => (
-                  <li key={precaution}>{precaution}</li>
+                  <li key={precaution}>
+                    <Icon name="check" size={16} />
+                    {precaution}
+                  </li>
                 ))}
               </ul>
             </>
