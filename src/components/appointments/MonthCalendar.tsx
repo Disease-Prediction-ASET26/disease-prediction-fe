@@ -42,7 +42,7 @@ export function MonthCalendar(props: MonthCalendarProps) {
 
   function onKeyDown(event: KeyboardEvent) {
     const position = days.indexOf(current);
-    let next = position;
+    let next: number;
     if (event.key in STEPS) next = position + STEPS[event.key];
     else if (event.key === 'Home') next = position - weekday(current);
     else if (event.key === 'End') next = position + 6 - weekday(current);

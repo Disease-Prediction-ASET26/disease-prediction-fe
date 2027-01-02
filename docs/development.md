@@ -31,6 +31,9 @@ local `.env` file (git-ignored).
 | `npm run coverage`                | All tests with coverage → `coverage/lcov.info`            |
 | `npm run audit`                   | `npm audit --audit-level=high`                            |
 
+Lint checks the rules of Hooks and Hook dependencies. The additional React Compiler rules in
+the Hooks plugin are not enabled yet.
+
 ## Configuration
 
 | Variable                | Used by                     | Default                 | Meaning                                     |
