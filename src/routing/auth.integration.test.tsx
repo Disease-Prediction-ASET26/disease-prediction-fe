@@ -65,6 +65,7 @@ describe('authentication flow (integration)', () => {
 
     await screen.findByRole('heading', { name: 'Complete your profile' });
     expect(router.state.location.pathname).toBe(PATHS.onboarding);
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'Save and continue' });
     expect(save).toBeDisabled();
 
@@ -87,6 +88,25 @@ describe('authentication flow (integration)', () => {
       await screen.findByRole('heading', { name: 'Most likely condition' }),
     ).toBeInTheDocument();
     expect(receivedRequests).toHaveLength(1);
+  });
+
+  it('explains an invalid birth date before submitting a profile', async () => {
+    backend.profile = null;
+    renderApp({ entries: [PATHS.onboarding] });
+
+    await screen.findByRole('heading', { name: 'Complete your profile' });
+    await userEvent.type(screen.getByLabelText('Full name'), 'Ana Pop');
+    await userEvent.click(screen.getByRole('checkbox', { name: /I consent/ }));
+    const date = screen.getByLabelText('Date of birth (optional)');
+    await userEvent.type(date, '2999-01-01');
+
+    expect(date).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Enter a date before today.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
+    expect(receivedProfileRequests.filter((request) => request.method === 'POST')).toHaveLength(0);
+
+    await userEvent.clear(date);
+    expect(screen.getByRole('button', { name: 'Save and continue' })).toBeEnabled();
   });
 
   it('a signed-in user without a profile cannot skip onboarding', async () => {

@@ -7,7 +7,7 @@ describe('route model', () => {
   it('/ renders the patient overview with a link to /assessment', async () => {
     renderAppAt(PATHS.home);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Hello, Test' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Your overview' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Start a new assessment/ })).toHaveAttribute(
       'href',
       PATHS.assessment,

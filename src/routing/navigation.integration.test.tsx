@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { receivedRequests, validationErrorHandler } from '../test/mocks/handlers';
 import { server } from '../test/mocks/server';
@@ -55,6 +55,22 @@ describe('navigation flow (integration)', () => {
     expect(textbox()).toBeInTheDocument();
   });
 
+  it('updates the browser title when navigating between views', async () => {
+    renderAppAt(PATHS.home);
+    expect(document.title).toBe('Overview | Pocket Doc');
+
+    await userEvent.click(screen.getByRole('link', { name: /Start a new assessment/ }));
+    expect(document.title).toBe('New assessment | Pocket Doc');
+  });
+
+  it('offers a keyboard shortcut past repeated navigation', () => {
+    renderAppAt(PATHS.home);
+    const skip = screen.getByRole('link', { name: 'Skip to content' });
+    const target = document.querySelector(skip.getAttribute('href')!);
+    expect(target).toHaveAttribute('tabindex', '-1');
+    expect(target).toContainElement(screen.getByRole('main'));
+  });
+
   it('a valid submit navigates to /assessment/result and renders the predictions', async () => {
     const { router } = renderAppAt(PATHS.assessment);
 
@@ -77,7 +93,7 @@ describe('navigation flow (integration)', () => {
     await submit();
 
     const heading = await screen.findByRole('heading', { level: 1, name: 'Your assessment' });
-    expect(heading).toHaveFocus();
+    await waitFor(() => expect(heading).toHaveFocus());
   });
 
   it('an emergency response navigates to /assessment/emergency and shows the 112 banner', async () => {

@@ -148,7 +148,6 @@ function InviteForm({ onInvited }: { onInvited: () => void }) {
       <form
         className="form-card admin-form"
         onSubmit={(event) => void handleSubmit(event)}
-        noValidate
         aria-busy={submitting}
       >
         <div className="field">
@@ -214,7 +213,7 @@ function InviteForm({ onInvited }: { onInvited: () => void }) {
         )}
         {role === 'DOCTOR' && (
           <>
-            <div className="field">
+            <div className="field clinic-field">
               <label htmlFor={id + '-clinic'}>Clinic</label>
               <select
                 id={id + '-clinic'}

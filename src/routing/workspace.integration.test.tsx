@@ -28,17 +28,27 @@ describe('app shell and workspaces (integration)', () => {
   it('a patient sees the patient workspace and who is signed in', () => {
     renderAppAt(PATHS.assessment);
 
-    expect(navLinks()).toEqual([
-      'Overview',
-      'New assessment',
-      'My reports',
-      'Appointments',
-      'Account',
-    ]);
-    const header = screen.getByRole('banner');
-    expect(within(header).getByText('Patient workspace')).toBeInTheDocument();
-    expect(within(header).getByText(patientProfile.fullName)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(navLinks()).toEqual(['Overview', 'New assessment', 'My reports', 'Appointments']);
+    const sidebar = screen.getByRole('complementary');
+    const account = within(sidebar).getByRole('link', { name: 'Open your account' });
+    expect(account).toHaveAttribute('href', PATHS.account);
+    expect(within(account).getByText(patientProfile.fullName)).toBeInTheDocument();
+    expect(within(account).getByText('Patient')).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: /Switch to .* theme/ })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.queryByText('Patient workspace')).not.toBeInTheDocument();
+  });
+
+  it.each(['DOCTOR', 'ADMIN'] as const)('shows %s account controls in the sidebar', (role) => {
+    renderAs(role, PATHS.home);
+    const sidebar = screen.getByRole('complementary');
+    expect(within(sidebar).getByText('Sam Lee')).toBeInTheDocument();
+    expect(within(sidebar).getByRole('link', { name: 'Open your account' })).toHaveAttribute(
+      'href',
+      PATHS.account,
+    );
+    expect(within(sidebar).getByRole('button', { name: /Switch to .* theme/ })).toBeInTheDocument();
+    expect(screen.queryByText(/workspace$/i)).not.toBeInTheDocument();
   });
 
   it('before sign-in only the public pages are offered', async () => {
@@ -56,6 +66,44 @@ describe('app shell and workspaces (integration)', () => {
     expect(open).toHaveAttribute('aria-expanded', 'true');
     await userEvent.click(screen.getAllByRole('button', { name: 'Close navigation' })[0]);
     expect(open).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each(['PATIENT', 'DOCTOR', 'ADMIN'] as const)(
+    'opens account settings from the %s profile',
+    async (role) => {
+      const { router } = renderAs(role, PATHS.home);
+      await userEvent.click(screen.getByRole('link', { name: 'Open your account' }));
+
+      expect(router.state.location.pathname).toBe(PATHS.account);
+      expect(screen.getByRole('link', { name: 'Open your account' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    },
+  );
+
+  it('closes the mobile drawer when the account profile is selected, including on the account page', async () => {
+    const { router } = renderAppAt(PATHS.home);
+    const open = screen.getByRole('button', { name: 'Open navigation' });
+    await userEvent.click(open);
+    await userEvent.click(screen.getByRole('link', { name: 'Open your account' }));
+    expect(router.state.location.pathname).toBe(PATHS.account);
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(open);
+    await userEvent.click(screen.getByRole('link', { name: 'Open your account' }));
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('lets patients retry loading recent assessments on the overview', async () => {
+    server.use(
+      http.get(ASSESSMENTS_URL, () => new HttpResponse(null, { status: 503 }), { once: true }),
+    );
+    renderAppAt(PATHS.home);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/unavailable/);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('link', { name: /Migraine/ })).toBeVisible();
   });
 
   describe('patient reports', () => {
@@ -199,14 +247,8 @@ describe('app shell and workspaces (integration)', () => {
     it('has its own navigation and links to the review inbox', () => {
       renderAs('DOCTOR', PATHS.home);
 
-      expect(navLinks()).toEqual([
-        'Dashboard',
-        'Assessments',
-        'Schedule',
-        'Doctor profile',
-        'Account',
-      ]);
-      expect(screen.getByRole('heading', { level: 1, name: 'Welcome, Sam Lee' })).toBeVisible();
+      expect(navLinks()).toEqual(['Dashboard', 'Assessments', 'Schedule', 'Doctor profile']);
+      expect(screen.getByRole('heading', { level: 1, name: 'Doctor dashboard' })).toBeVisible();
       expect(screen.getByRole('link', { name: 'Open assessment inbox' })).toHaveAttribute(
         'href',
         PATHS.doctorAssessments,
@@ -292,7 +334,6 @@ describe('app shell and workspaces (integration)', () => {
         'Users',
         'AI model',
         'Access audit',
-        'Account',
       ]);
       expect(
         screen.getByRole('heading', { name: 'Model details are not available yet' }),

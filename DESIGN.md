@@ -19,7 +19,7 @@ colors:
   dark-accent: '#a8d5a5'
 typography:
   page-heading:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Bespoke Serif', Georgia, serif"
     fontSize: 'clamp(28px, 3vw, 38px)'
     lineHeight: 1.15
     letterSpacing: '-0.03em'
@@ -32,7 +32,7 @@ typography:
     fontSize: '14px'
     fontWeight: 750
   landing-heading:
-    fontFamily: "'Cormorant Garamond', Georgia, serif"
+    fontFamily: "'Bespoke Serif', Georgia, serif"
     fontSize: 'clamp(64px, 7.5vw, 110px)'
     lineHeight: 0.9
 rounded:
@@ -79,9 +79,9 @@ meaning of these states in both light and dark mode.
 
 ## Typography
 
-The public welcome and wordmark use the self-hosted Cormorant Garamond serif. The workspace and body
-copy use a system sans-serif stack. The landing heading uses `clamp(64px, 7.5vw, 110px)` on desktop
-and a smaller mobile scale.
+The public welcome, wordmark and workspace page headings use the self-hosted Bespoke Serif.
+Body copy and controls use a system sans-serif stack. The landing heading uses
+`clamp(64px, 7.5vw, 110px)` on desktop and a smaller mobile scale.
 
 ## Layout
 
@@ -98,9 +98,10 @@ links and fields use a 3px focus outline with a 2px offset.
 
 - **Buttons:** Use Radix Themes or the existing button classes. Primary actions use green; secondary
   actions use a surface and border. Keep disabled, hover and keyboard focus states visible.
-- **Fields:** Text and date fields use a surface, border and 9px corners. Keep labels and useful
-  hints adjacent to their controls. Use native controls where they already work well.
-- **Navigation:** Links show a green-tinted active state. The mobile drawer closes on Escape and
+- **Fields:** Text, email, date and select fields use a surface, border and 9px corners. Keep labels
+  and useful hints adjacent to their controls. Use native controls where they already work well.
+- **Navigation:** Links show a clear green active state. The profile in the sidebar opens account
+  settings; theme and sign-out controls appear below it. The mobile drawer closes on Escape and
   returns focus to its trigger.
 - **Panels and badges:** Panels group related content with a border. Radix badges convey status; use
   text as well as color to communicate meaning.

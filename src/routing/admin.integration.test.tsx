@@ -126,6 +126,18 @@ describe('admin console (integration)', () => {
       });
     });
 
+    it('does not send an invitation with an invalid email address', async () => {
+      renderAsAdmin(PATHS.adminInvitations);
+      await screen.findByRole('list', { name: 'Invitations' });
+      await userEvent.selectOptions(screen.getByLabelText('Role'), 'ADMIN');
+      await userEvent.type(screen.getByLabelText('Email'), 'invalid-address');
+      await userEvent.type(screen.getByLabelText('Full name'), 'Test Admin');
+      await userEvent.click(screen.getByRole('button', { name: /Send invitation/ }));
+
+      expect(screen.getByLabelText('Email')).toBeInvalid();
+      expect(lastRequest('POST', '/api/admin/invitations')).toBeUndefined();
+    });
+
     it('shows why an invitation was refused', async () => {
       renderAsAdmin(PATHS.adminInvitations);
       await screen.findByRole('list', { name: 'Invitations' });

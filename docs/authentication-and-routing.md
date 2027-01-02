@@ -17,6 +17,8 @@ Routes: `/login` (public), `/onboarding` (first login: name, optional date of bi
 profile and an active consent; the home page stays public. Route guards only shape the UI: the
 backend checks the token on every request.
 
+Select your profile in the sidebar to open account settings.
+
 In the deployed Hanko configuration, an account created with email cannot be connected to Google.
 Use email to sign in to that account. An account created with Google can also use email sign-in with
 the same address. Automatic account linking is disabled.

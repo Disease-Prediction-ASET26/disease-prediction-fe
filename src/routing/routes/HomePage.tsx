@@ -93,14 +93,13 @@ function Landing() {
 }
 
 function PatientDashboard({ profile }: { profile: Profile }) {
-  const { state } = useAssessmentList();
-  const firstName = profile.fullName.trim().split(/\s+/)[0] || profile.fullName;
+  const { state, reload } = useAssessmentList();
   const latest = state.status === 'success' ? state.data[0] : undefined;
 
   return (
     <main>
       <PageHeader
-        title={`Hello, ${firstName}`}
+        title="Your overview"
         description="Start a symptom assessment or review a previous one."
       />
       <EmergencyNote>
@@ -170,9 +169,12 @@ function PatientDashboard({ profile }: { profile: Profile }) {
           </p>
         )}
         {state.status === 'error' && (
-          <p className="panel-message" role="alert">
-            {state.message}
-          </p>
+          <div className="panel-message" role="alert">
+            <p>{state.message}</p>
+            <button type="button" className="button secondary" onClick={reload}>
+              Try again
+            </button>
+          </div>
         )}
         {state.status === 'success' &&
           (state.data.length > 0 ? (

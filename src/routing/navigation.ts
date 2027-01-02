@@ -18,14 +18,12 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { to: PATHS.assessment, label: 'New assessment', icon: 'pulse' },
     { to: PATHS.reports, label: 'My reports', icon: 'file' },
     { to: PATHS.appointments, label: 'Appointments', icon: 'calendar' },
-    { to: PATHS.account, label: 'Account', icon: 'user' },
   ],
   DOCTOR: [
     { to: PATHS.home, label: 'Dashboard', icon: 'home' },
     { to: PATHS.doctorAssessments, label: 'Assessments', icon: 'file' },
     { to: PATHS.doctorSchedule, label: 'Schedule', icon: 'calendar' },
     { to: PATHS.doctorProfile, label: 'Doctor profile', icon: 'doctor' },
-    { to: PATHS.account, label: 'Account', icon: 'user' },
   ],
   ADMIN: [
     { to: PATHS.home, label: 'Overview', icon: 'home' },
@@ -34,7 +32,6 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
     { to: PATHS.adminUsers, label: 'Users', icon: 'users' },
     { to: PATHS.adminModel, label: 'AI model', icon: 'brain' },
     { to: PATHS.adminAudit, label: 'Access audit', icon: 'audit' },
-    { to: PATHS.account, label: 'Account', icon: 'user' },
   ],
 };
 
