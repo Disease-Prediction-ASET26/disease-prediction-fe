@@ -18,30 +18,29 @@ colors:
   dark-background: '#151816'
   dark-accent: '#a8d5a5'
 typography:
-  page-heading:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: 'clamp(28px, 3vw, 38px)'
-    lineHeight: 1.15
-    letterSpacing: '-0.03em'
-  body:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: '15px'
+  title:
+    fontFamily: "'Pally', ui-sans-serif, system-ui, sans-serif"
+    fontSize: 'clamp(32px, 3vw, 40px)'
+    lineHeight: 1.2
+  headline:
+    fontFamily: "'Pally', ui-sans-serif, system-ui, sans-serif"
+    fontSize: '20px'
     lineHeight: 1.5
-  control:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+  body:
+    fontFamily: "'Pally', ui-sans-serif, system-ui, sans-serif"
+    fontSize: '16px'
+    lineHeight: 1.5
+  caption:
+    fontFamily: "'Pally', ui-sans-serif, system-ui, sans-serif"
     fontSize: '14px'
-    fontWeight: 750
-  landing-heading:
-    fontFamily: "'Cormorant Garamond', Georgia, serif"
-    fontSize: 'clamp(64px, 7.5vw, 110px)'
-    lineHeight: 0.9
+    lineHeight: 1.5
 rounded:
   control: '9px'
   panel: '13px'
   form: '15px'
   landing-guide: '16px'
 spacing:
-  control-horizontal: '16px'
+  steps: '8px, 16px, 24px, 32px, 48px'
 components:
   button-primary:
     backgroundColor: '{colors.accent}'
@@ -57,7 +56,7 @@ components:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.text}'
     rounded: '{rounded.control}'
-    padding: '11px 12px'
+    padding: '8px 16px'
 ---
 
 # Pocket Doc design guide
@@ -79,15 +78,17 @@ meaning of these states in both light and dark mode.
 
 ## Typography
 
-The public welcome and wordmark use the self-hosted Cormorant Garamond serif. The workspace and body
-copy use a system sans-serif stack. The landing heading uses `clamp(64px, 7.5vw, 110px)` on desktop
-and a smaller mobile scale.
+Use the self-hosted Pally family across headings, body copy and controls. Use the four type tokens
+in `src/styles.css` for titles, headlines, body copy and captions. Use weights 400 and 500. The
+public welcome scales the title up for its larger layout.
 
 ## Layout
 
 The public home page has a full-width welcome and a simple header. The signed-in desktop shell has a
 244px sidebar and a workspace up to 1320px wide. Narrow pages are at most 840px wide. At 900px and
 below, the sidebar becomes a drawer and multi-column areas stack.
+Use the 8px spacing steps for page margins, panels and groups. Small optical gaps and borders can
+use half steps. Controls need at least a 44px touch target.
 
 ## Shapes
 
@@ -98,15 +99,32 @@ links and fields use a 3px focus outline with a 2px offset.
 
 - **Buttons:** Use Radix Themes or the existing button classes. Primary actions use green; secondary
   actions use a surface and border. Keep disabled, hover and keyboard focus states visible.
-- **Fields:** Text and date fields use a surface, border and 9px corners. Keep labels and useful
-  hints adjacent to their controls. Use native controls where they already work well.
-- **Navigation:** Links show a green-tinted active state. The mobile drawer closes on Escape and
+- **Fields:** Text, email, date and select fields use a surface, border and 9px corners. Keep labels
+  and useful hints adjacent to their controls. Use native controls where they already work well.
+- **Navigation:** Links show a clear green active state. The profile in the sidebar opens account
+  settings; theme and sign-out controls appear below it. The mobile drawer closes on Escape and
   returns focus to its trigger.
 - **Panels and badges:** Panels group related content with a border. Radix badges convey status; use
   text as well as color to communicate meaning.
-- **Icons:** Use Lucide through the shared `Icon` component. Icons beside text are decorative; give
-  icon-only controls an accessible name.
+- **Loading:** Use quiet, static skeletons shaped like the content and announce loading to screen
+  readers. Keep emergency guidance visible without waiting for decorative loading effects.
+- **Figures:** Administrative counts use tabular numbers with a clear label and context.
+- **Icons:** Use Lucide through the shared `Icon` component. Its icons use Lucide's 24px grid and a
+  1.5px stroke. Icons beside text are decorative; give icon-only controls an accessible name.
+- **Calendar:** Show dates with no available times as unavailable. Keep unknown availability
+  distinct from zero. Keep the previous results labelled and unavailable while another month
+  loads, and retain the panel's height. On narrow phones, let the calendar scroll sideways to keep
+  day targets at least 44px wide.
 - **Emergency guidance:** Keep the warning readable and immediate, with a clear emergency action.
+
+## Interaction states
+
+Use the shared hover and pressed colors for controls, links and selectable items. Keep the selected
+color visible while a control is hovered, pressed or focused. Do not animate the size or position of
+buttons, rows or their icons. Use the 3px focus outline for keyboard navigation and do not give
+disabled controls an interactive hover state. Apply hover colors only when the primary input can
+hover, so touchscreens do not retain them after a tap. Color changes and disclosure chevrons use the
+shared 150ms transition; honor reduced-motion settings.
 
 ## Design rules
 

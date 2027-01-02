@@ -7,12 +7,12 @@ import { LoadingView } from '../guards/LoadingView';
 import { ProfileLoadError } from '../guards/ProfileLoadError';
 import { PATHS, readRedirectTarget } from '../paths';
 
-/** Yesterday as `YYYY-MM-DD` (local time): the latest allowed date of birth. */
+/** Yesterday in UTC, matching the backend's date-of-birth validation. */
 function latestBirthDate(today: Date = new Date()): string {
-  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-  const month = String(yesterday.getMonth() + 1).padStart(2, '0');
-  const day = String(yesterday.getDate()).padStart(2, '0');
-  return `${yesterday.getFullYear()}-${month}-${day}`;
+  const yesterday = new Date(
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 1),
+  );
+  return yesterday.toISOString().slice(0, 10);
 }
 
 /**
@@ -38,7 +38,11 @@ export function OnboardingRoute() {
   // a patient.
   if (readPendingInvitation()) return <Navigate to={PATHS.inviteAccept} replace />;
 
-  const canSubmit = fullName.trim().length > 0 && consent && !submitting;
+  const maxBirthDate = latestBirthDate();
+  const invalidBirthDate =
+    dateOfBirth !== '' &&
+    Number(dateOfBirth.replaceAll('-', '')) > Number(maxBirthDate.replaceAll('-', ''));
+  const canSubmit = fullName.trim().length > 0 && consent && !invalidBirthDate && !submitting;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -88,11 +92,18 @@ export function OnboardingRoute() {
             id={`${id}-dob`}
             type="date"
             autoComplete="bday"
-            max={latestBirthDate()}
+            max={maxBirthDate}
             value={dateOfBirth}
             disabled={submitting}
+            aria-invalid={invalidBirthDate || undefined}
+            aria-describedby={invalidBirthDate ? `${id}-dob-error` : undefined}
             onChange={(event) => setDateOfBirth(event.target.value)}
           />
+          {invalidBirthDate && (
+            <p id={`${id}-dob-error`} className="field-error">
+              Enter a date before today.
+            </p>
+          )}
         </div>
         <div className="field consent-field">
           <input

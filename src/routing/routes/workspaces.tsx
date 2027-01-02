@@ -32,10 +32,7 @@ export function DoctorDashboard({ profile }: { profile: Profile }) {
   if (profile.doctorVerified === false) {
     return (
       <main>
-        <PageHeader
-          title={`Welcome, ${profile.fullName}`}
-          description="Your doctor account is set up."
-        />
+        <PageHeader title="Doctor dashboard" description="Your doctor account is set up." />
         <section className="panel" aria-label="Verification">
           <EmptyState
             icon="clock"
@@ -49,10 +46,14 @@ export function DoctorDashboard({ profile }: { profile: Profile }) {
   return (
     <main>
       <PageHeader
-        title={`Welcome, ${profile.fullName}`}
+        title="Doctor dashboard"
         description="Review patient assessments sent to you and prepare for consultations."
       />
-      <section className="panel" aria-label="Assessments to review">
+      <section className="panel dashboard-action" aria-labelledby="doctor-inbox-heading">
+        <div>
+          <h2 id="doctor-inbox-heading">Assessment inbox</h2>
+          <p>Review reports sent to you by patients</p>
+        </div>
         <Link className="button primary" to={PATHS.doctorAssessments}>
           Open assessment inbox
         </Link>

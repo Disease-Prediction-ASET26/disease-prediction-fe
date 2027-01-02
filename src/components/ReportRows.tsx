@@ -24,16 +24,11 @@ export function ReportRows({ rows }: { rows: AssessmentSummary[] }) {
         return (
           <li key={row.id}>
             <Link className="data-row" to={reportPath(row.id)}>
-              <span className="row-icon">
-                <Icon name="file" />
-              </span>
               <span className="row-main">
                 <strong>{title}</strong>
                 <small>
                   {formatDate(row.createdAt)}
                   {row.topProbability != null && ` · ${formatProbability(row.topProbability)}`}
-                  {row.followUpRounds > 0 &&
-                    ` · ${row.followUpRounds} follow-up question${row.followUpRounds === 1 ? '' : 's'}`}
                 </small>
               </span>
               <Badge tone={row.reportStatus === 'REVIEWED' ? 'green' : 'blue'}>

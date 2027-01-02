@@ -12,6 +12,12 @@ npm ci
 npm run dev                  # http://localhost:5173
 ```
 
+The first development start or build downloads Pally from Fontshare. The files are cached
+locally and served by the app; subsequent starts can use the cached copies. Run
+`npm run fonts:download` to fetch missing copies. The font files are excluded from Git under the
+[ITF Free Font License](https://www.fontshare.com/licenses/fs-1-1). The license permits using and
+self-hosting the fonts for the app. Each developer must obtain their own copy from Fontshare.
+
 In dev, the app calls same-origin `/api/...` and Vite proxies it to the backend at
 `VITE_API_PROXY_TARGET` (default `http://localhost:8080`). Start the backend from
 `disease-prediction-be` with `./mvnw spring-boot:run`. To override a default, put the variable in a
@@ -52,11 +58,22 @@ utility stylesheets only when using those features. The app's CSS variables defi
 palette for existing components and Hanko Elements. See [the design guide](../DESIGN.md) before
 adding or changing UI.
 
+Each route has a descriptive browser title in `src/routing/pageTitle.ts`. Add a title there when
+adding a route; keep patient details and invitation tokens out of titles. The browser tab icon in
+`public/favicon.svg` uses the same pocket mark as the app header.
+
+The symptom checklist starts with collapsed categories. Search matches symptom and category names
+and some common alternative terms, and opens matching groups. Selected symptoms remain visible and
+can be removed when a group is collapsed or a search hides it. The search and category state remain
+when switching input methods, but only the active method is submitted. The decorative body-area icons come from
+[Health Icons](https://healthicons.org/), whose icons use the CC0 public domain dedication. The
+canonical symptom identifiers sent to the backend are unchanged.
+
 The landing page uses public-domain vector illustrations:
 [Stethoscope by oksmith](https://openclipart.org/detail/314248/stethoscope) (adapted and recolored),
 [Ginkgo Leaf by j4p4n](https://openclipart.org/detail/290887/gingko-leaf-green), and
-[Fern Leaf Silhouette by GDJ](https://openclipart.org/detail/314892) (recolored). The self-hosted
-Cormorant Garamond font is under the [SIL Open Font License](../src/assets/fonts/OFL.txt).
+[Fern Leaf Silhouette by GDJ](https://openclipart.org/detail/314892) (recolored). The app uses Pally
+for headings, body text and controls.
 
 Radix Themes ships a shared stylesheet. Check the production build's compressed CSS and JavaScript
 sizes with `npm run build` when adding components or dependencies. Prefer CSS for simple transitions

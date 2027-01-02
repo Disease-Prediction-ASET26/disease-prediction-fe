@@ -4,6 +4,7 @@ import { useAssessmentList } from '../../application/useStoredAssessments';
 import { ReportRows } from '../../components/ReportRows';
 import { Icon } from '../../components/ui/Icon';
 import { EmptyState, PageHeader } from '../../components/ui/Layout';
+import { Skeleton } from '../../components/ui/Skeleton';
 import type { ReportStatus } from '../../domain/history';
 import { REPORT_STATUSES, reportStatusLabel } from '../../domain/history';
 import { PATHS } from '../paths';
@@ -35,17 +36,15 @@ export function ReportsRoute() {
         title="My reports"
         description="Your symptom assessments and the status of their reports."
         action={
-          <Link className="button primary" to={PATHS.assessment}>
-            <Icon name="plus" /> New assessment
-          </Link>
+          state.status === 'success' && state.data.length === 0 ? undefined : (
+            <Link className="button primary" to={PATHS.assessment}>
+              <Icon name="plus" /> New assessment
+            </Link>
+          )
         }
       />
 
-      {state.status === 'loading' && (
-        <p className="message" role="status">
-          Loading your assessments…
-        </p>
-      )}
+      {state.status === 'loading' && <Skeleton label="Loading your assessments…" />}
 
       {state.status === 'error' && (
         <div className="message message-error" role="alert">

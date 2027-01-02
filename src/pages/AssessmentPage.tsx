@@ -8,6 +8,7 @@ import { SymptomChecklist } from '../components/SymptomChecklist';
 import { UrgencyBanner } from '../components/UrgencyBanner';
 import { EMERGENCY_NUMBER } from '../components/EmergencyBanner';
 import { EmergencyNote, PageHeader } from '../components/ui/Layout';
+import { Skeleton } from '../components/ui/Skeleton';
 import type { AssessmentResponse, SymptomEntry } from '../domain/assessment';
 import { hasAnySymptomSignal, urgencyOf } from '../domain/assessment';
 
@@ -38,14 +39,8 @@ export function AssessmentPage({ onAssessmentComplete }: AssessmentPageProps) {
   const [inputMode, setInputMode] = useState<InputMode>('freeText');
   const { status, data, error, submit, answerFollowUp } = useAssessment();
 
-  /**
-   * Switch input mode and clear the input being left behind, so only the visible mode can
-   * contribute a symptom signal. No-op when the mode is unchanged.
-   */
+  /** Keep both drafts while switching, but send only the active input mode. */
   const changeMode = (mode: InputMode) => {
-    if (mode === inputMode) return;
-    if (mode === 'freeText') setSymptomEntries([]);
-    else setFreeText('');
     setInputMode(mode);
   };
 
@@ -57,7 +52,10 @@ export function AssessmentPage({ onAssessmentComplete }: AssessmentPageProps) {
   const canSubmit = hasAnySymptomSignal(input);
   const isLoading = status === 'loading';
   const hintId = `${id}-submit-hint`;
+  const modeHintId = `${id}-mode-hint`;
   const symptomsId = `${id}-symptoms`;
+  const hasOtherDraft =
+    inputMode === 'freeText' ? symptomEntries.length > 0 : freeText.trim() !== '';
 
   const pendingFollowUp =
     data?.result?.needsFollowUp && data.result.followUp ? data.result.followUp : null;
@@ -109,7 +107,12 @@ export function AssessmentPage({ onAssessmentComplete }: AssessmentPageProps) {
       <form className="form-card" onSubmit={handleSubmit} noValidate aria-busy={isLoading}>
         <fieldset className="field input-mode">
           <legend>Input method</legend>
-          <div className="segmented" role="radiogroup" aria-label="Symptom input format">
+          <div
+            className="segmented"
+            role="radiogroup"
+            aria-label="Symptom input format"
+            aria-describedby={hasOtherDraft ? modeHintId : undefined}
+          >
             <label className={inputMode === 'freeText' ? 'segment is-active' : 'segment'}>
               <input
                 type="radio"
@@ -119,7 +122,7 @@ export function AssessmentPage({ onAssessmentComplete }: AssessmentPageProps) {
                 disabled={isLoading}
                 onChange={() => changeMode('freeText')}
               />
-              In my own words
+              In my words
             </label>
             <label className={inputMode === 'checklist' ? 'segment is-active' : 'segment'}>
               <input
@@ -130,12 +133,17 @@ export function AssessmentPage({ onAssessmentComplete }: AssessmentPageProps) {
                 disabled={isLoading}
                 onChange={() => changeMode('checklist')}
               />
-              Choose from a list
+              From a list
             </label>
           </div>
+          {hasOtherDraft && (
+            <p id={modeHintId} className="input-mode-hint">
+              Only the selected method is submitted. Your other input stays here if you switch back.
+            </p>
+          )}
         </fieldset>
 
-        {inputMode === 'freeText' ? (
+        <div hidden={inputMode !== 'freeText'}>
           <div className="field symptom-description">
             <label htmlFor={symptomsId}>Your symptoms</label>
             <textarea
@@ -147,13 +155,14 @@ export function AssessmentPage({ onAssessmentComplete }: AssessmentPageProps) {
               onChange={(event) => setFreeText(event.target.value)}
             />
           </div>
-        ) : (
+        </div>
+        <div hidden={inputMode !== 'checklist'}>
           <SymptomChecklist
             value={symptomEntries}
             onChange={setSymptomEntries}
             disabled={isLoading}
           />
-        )}
+        </div>
 
         <div className="form-actions">
           <Button
@@ -198,11 +207,7 @@ export function AssessmentPage({ onAssessmentComplete }: AssessmentPageProps) {
         </div>
       )}
 
-      {isLoading && (
-        <p className="message" role="status">
-          Analysing your symptoms…
-        </p>
-      )}
+      {isLoading && <Skeleton label="Analysing your symptoms…" variant="detail" />}
 
       {/* FR-P3: below the confidence threshold, ask one yes/no question and re-predict. */}
       {showFollowUp && pendingFollowUp && (

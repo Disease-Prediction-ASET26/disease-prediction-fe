@@ -5,6 +5,7 @@ import { useCalendarAction } from '../../application/useCalendarAction';
 import { useMonthVisits } from '../../application/useMonthVisits';
 import { clinicDate, monthLabel, monthOf, SLOT_MS, shiftMonth } from '../../domain/clinicTime';
 import { EmptyState } from '../ui/Layout';
+import { Skeleton } from '../ui/Skeleton';
 import { CalendarNotice, LoadProblem } from './CalendarNotice';
 import { VisitRow } from './VisitRow';
 
@@ -12,14 +13,13 @@ export interface MyVisitsProps {
   client: AppointmentClient;
   initialMonth: string;
   initialNotice: Notice | null;
-  onFind: () => void;
 }
 
 /** The patient's own visits by month: what is coming up, then history with cancellations. */
-export function MyVisits({ client, initialMonth, initialNotice, onFind }: MyVisitsProps) {
+export function MyVisits({ client, initialMonth, initialNotice }: MyVisitsProps) {
   const [month, setMonth] = useState(initialMonth);
   const { pending, notice, setNotice, run } = useCalendarAction(initialNotice);
-  const { data, refresh } = useMonthVisits(client, 'appointments', month);
+  const { data, error, busy, refresh } = useMonthVisits(client, 'appointments', month);
   const thisMonth = monthOf(clinicDate(new Date()));
 
   function show(next: string) {
@@ -46,6 +46,7 @@ export function MyVisits({ client, initialMonth, initialNotice, onFind }: MyVisi
   return (
     <>
       <CalendarNotice notice={notice} />
+      {error && <LoadProblem text={error} onRetry={() => void refresh()} />}
       {data?.problem && (
         <LoadProblem
           text={`${monthLabel(month)} is incomplete. ${data.problem}`}
@@ -82,17 +83,12 @@ export function MyVisits({ client, initialMonth, initialNotice, onFind }: MyVisi
           </button>
         </div>
         <h2 id="visits-heading">Your visits in {monthLabel(month)}</h2>
-        {!data && <p role="status">Loading your visits…</p>}
+        {!data && !error && <Skeleton label="Loading your visits…" />}
         {data && !sections.length && !data.problem && (
           <EmptyState
             icon="calendar"
             title={`No visits in ${monthLabel(month)}`}
             body="Visits you book appear here, including cancelled ones."
-            action={
-              <button type="button" className="button primary" onClick={onFind}>
-                Find a time
-              </button>
-            }
           />
         )}
         {sections.map(({ title, rows }) => (
@@ -104,7 +100,7 @@ export function MyVisits({ client, initialMonth, initialNotice, onFind }: MyVisi
                   key={`${row.appointmentId} ${row.cancelledAt}`}
                   row={row}
                   doctor={false}
-                  pending={pending}
+                  pending={pending || busy || !!error}
                   onRemove={cancel}
                 />
               ))}

@@ -1,4 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { ApiProblemError } from '../api/errors';
+import { ResourceCache, ResourceCacheContext } from './resourceCache';
 import { useRefreshable } from './useRefreshable';
 
 function deferred<T>() {
@@ -61,5 +64,22 @@ describe('useRefreshable', () => {
     });
     await expect(outcome).resolves.toBe('new');
     expect(result.current.data).toBe('new');
+  });
+
+  it('removes cached calendar data if access is denied during refresh', async () => {
+    const cache = new ResourceCache();
+    cache.write('calendar', 'private visit', cache.version());
+    const pending = deferred<string>();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <ResourceCacheContext.Provider value={cache}>{children}</ResourceCacheContext.Provider>
+    );
+    const load = () => pending.promise;
+    const { result } = renderHook(() => useRefreshable(load, 'calendar'), {
+      wrapper,
+    });
+    expect(result.current.data).toBe('private visit');
+    await act(async () => pending.reject(new ApiProblemError('forbidden', 403, 'Access denied')));
+    expect(result.current).toMatchObject({ data: undefined, error: 'Access denied', busy: false });
+    expect(cache.read('calendar')).toBeUndefined();
   });
 });

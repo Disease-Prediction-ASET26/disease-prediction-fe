@@ -14,6 +14,7 @@ import {
   slotState,
 } from '../../domain/slotRanges';
 import { Icon } from '../ui/Icon';
+import { Skeleton } from '../ui/Skeleton';
 import { CalendarNotice, LoadProblem } from './CalendarNotice';
 
 const STATE_TEXT: Record<SlotState, string> = {
@@ -36,12 +37,13 @@ export interface SlotPublisherProps {
   /** The publication day's own calendar, whichever week is on screen. */
   data?: Calendar;
   problem?: string;
+  refreshing: boolean;
   refresh: () => Promise<Calendar | null>;
   onPublished: () => void;
 }
 
 export function SlotPublisher(props: SlotPublisherProps) {
-  const { client, focusKey, day, onDay, data, problem, refresh, onPublished } = props;
+  const { client, focusKey, day, onDay, data, problem, refreshing, refresh, onPublished } = props;
   const today = clinicDate(new Date());
   const [single, setSingle] = useState(false);
   const [time, setTime] = useState('');
@@ -277,7 +279,7 @@ export function SlotPublisher(props: SlotPublisherProps) {
           <div role="group" aria-labelledby="preview-heading" aria-busy={!data}>
             <h3 id="preview-heading">Preview</h3>
             {!data ? (
-              !problem && <p role="status">Loading this day…</p>
+              !problem && <Skeleton label="Loading this day…" />
             ) : Object.keys(preview.errors).length ? (
               <p className="control-note">Correct the working hours to see the slots.</p>
             ) : (
@@ -343,7 +345,7 @@ export function SlotPublisher(props: SlotPublisherProps) {
           <button
             type="button"
             className="button primary"
-            disabled={pending || !data || !picked}
+            disabled={pending || refreshing || !!problem || !data || !picked}
             onClick={() => picked && publishOne(picked.start)}
           >
             {pending ? 'Publishing…' : 'Publish slot'}
@@ -352,7 +354,7 @@ export function SlotPublisher(props: SlotPublisherProps) {
           <button
             type="button"
             className="button primary"
-            disabled={pending || !data || !chosen.length}
+            disabled={pending || refreshing || !!problem || !data || !chosen.length}
             onClick={publishDay}
           >
             {pending

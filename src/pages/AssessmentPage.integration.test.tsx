@@ -23,7 +23,36 @@ describe('AssessmentPage (integration)', () => {
   const submitButton = () => screen.getByRole('button', { name: 'Get assessment' });
   const textbox = () => screen.getByRole('textbox', { name: 'Your symptoms' });
   const switchToChecklist = () =>
-    userEvent.click(screen.getByRole('radio', { name: 'Choose from a list' }));
+    userEvent.click(screen.getByRole('radio', { name: 'From a list' }));
+
+  it('keeps both drafts when switching and submits only the selected method', async () => {
+    renderWithSession(<AssessmentPage />);
+
+    await userEvent.type(textbox(), 'A headache');
+    await switchToChecklist();
+    expect(screen.getByRole('radiogroup')).toHaveAccessibleDescription(/only the selected method/i);
+    expect(submitButton()).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Respiratory and throat' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Cough' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search symptoms' }), 'cough');
+    await userEvent.click(screen.getByRole('radio', { name: 'In my words' }));
+    expect(textbox()).toHaveValue('A headache');
+    await switchToChecklist();
+    expect(screen.getByRole('searchbox', { name: 'Search symptoms' })).toHaveValue('cough');
+    expect(screen.getByRole('checkbox', { name: 'Cough' })).toBeChecked();
+    await userEvent.click(submitButton());
+
+    expect(await screen.findByText('Common Cold')).toBeVisible();
+    expect(receivedRequests).toEqual([
+      {
+        patientId: null,
+        freeText: '',
+        symptomEntries: [
+          { rawText: 'cough', severity: 'MODERATE', durationDays: 0, isMapped: true },
+        ],
+      },
+    ]);
+  });
 
   it('keeps submit disabled until there is a symptom signal', async () => {
     renderWithSession(<AssessmentPage />);
@@ -61,7 +90,9 @@ describe('AssessmentPage (integration)', () => {
     renderWithSession(<AssessmentPage />);
 
     await switchToChecklist();
+    await userEvent.click(screen.getByRole('button', { name: 'Respiratory and throat' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Cough' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Head, eyes and neurological' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Headache' }));
     await userEvent.click(submitButton());
 
@@ -82,6 +113,7 @@ describe('AssessmentPage (integration)', () => {
     renderWithSession(<AssessmentPage />);
 
     await switchToChecklist();
+    await userEvent.click(screen.getByRole('button', { name: 'Heart and circulation' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Chest pain' }));
     await userEvent.click(submitButton());
 

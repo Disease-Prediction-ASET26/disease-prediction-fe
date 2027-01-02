@@ -68,7 +68,12 @@ export function AdminDashboard() {
           </Link>
         }
       />
-      <LoadMessages state={state} reload={reload} loadingText="Loading the overview…" />
+      <LoadMessages
+        state={state}
+        reload={reload}
+        loadingText="Loading the overview…"
+        variant="stats"
+      />
       {state.status === 'success' && (
         <ul className="stat-grid admin-stats" aria-label="System overview">
           {STATS.map((stat) => (

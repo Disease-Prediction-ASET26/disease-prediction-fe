@@ -5,6 +5,7 @@ import { useRefreshable } from '../../application/useRefreshable';
 import { clinicDate, dateLabel, dayStart, mondayOf, shiftDay } from '../../domain/clinicTime';
 import { Icon } from '../ui/Icon';
 import { PageHeader } from '../ui/Layout';
+import { Skeleton } from '../ui/Skeleton';
 import { CalendarNotice, LoadProblem } from './CalendarNotice';
 import { SlotPublisher } from './SlotPublisher';
 import { VisitRow } from './VisitRow';
@@ -14,7 +15,7 @@ function useSchedule(client: AppointmentClient, first: string, days: number) {
     () => client.list('doctor/schedule', dayStart(first), dayStart(shiftDay(first, days)), ''),
     [client, first, days],
   );
-  return useRefreshable(load);
+  return useRefreshable(load, `doctor:schedule:${first}:${days}`);
 }
 
 export function DoctorSchedule({ client }: { client: AppointmentClient }) {
@@ -72,6 +73,7 @@ export function DoctorSchedule({ client }: { client: AppointmentClient }) {
           onDay={setDay}
           data={publication.data}
           problem={publication.error}
+          refreshing={publication.busy}
           refresh={publication.refresh}
           onPublished={() => void week.refresh()}
         />
@@ -123,7 +125,7 @@ export function DoctorSchedule({ client }: { client: AppointmentClient }) {
           </label>
         </div>
         <h2 id="week-heading">Your week</h2>
-        {!week.data && !week.error && <p role="status">Loading your week…</p>}
+        {!week.data && !week.error && <Skeleton label="Loading your week…" />}
         {week.data &&
           days.map((date) => {
             const rows = week.data?.entries.filter(
@@ -155,7 +157,7 @@ export function DoctorSchedule({ client }: { client: AppointmentClient }) {
                         key={row.appointmentId ?? row.slotId}
                         row={row}
                         doctor
-                        pending={pending}
+                        pending={pending || week.busy || !!week.error}
                         onRemove={remove}
                       />
                     ))}

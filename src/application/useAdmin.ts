@@ -17,13 +17,17 @@ import { useLoad } from './useLoad';
 export function useAdminOverview() {
   const client = useAdminApiClient();
   const load = useCallback(() => client.getOverview(), [client]);
-  return useLoad<AdminOverview>(load, 'overview');
+  return useLoad<AdminOverview>(load, 'overview', 'admin:overview');
 }
 
 export function useInvitations(status?: InvitationStatus) {
   const client = useAdminApiClient();
   const load = useCallback(() => client.listInvitations(status), [client, status]);
-  return useLoad<Invitation[]>(load, `invitations:${status ?? 'all'}`);
+  return useLoad<Invitation[]>(
+    load,
+    `invitations:${status ?? 'all'}`,
+    `admin:invitations:${status ?? 'all'}`,
+  );
 }
 
 export function useAdminUsers(query: UserQuery) {
@@ -32,7 +36,7 @@ export function useAdminUsers(query: UserQuery) {
   // The key holds every field of the query, so the loader changes exactly when the query does.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const load = useCallback(() => client.listUsers(query), [client, key]);
-  return useLoad<Page<AdminUser>>(load, `users:${key}`);
+  return useLoad<Page<AdminUser>>(load, `users:${key}`, `admin:users:${key}`);
 }
 
 export function useAuditEvents(query: AuditQuery) {
@@ -40,5 +44,5 @@ export function useAuditEvents(query: AuditQuery) {
   const key = JSON.stringify(query);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const load = useCallback(() => client.listAuditEvents(query), [client, key]);
-  return useLoad<Page<AuditEvent>>(load, `audit:${key}`);
+  return useLoad<Page<AuditEvent>>(load, `audit:${key}`, `admin:audit:${key}`);
 }

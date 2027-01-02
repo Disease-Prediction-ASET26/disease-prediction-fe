@@ -52,6 +52,7 @@ function unauthorized(request: Request) {
  * URGENT on "high fever".
  */
 export const handlers = [
+  http.post('*/api/telemetry/client-errors', () => new HttpResponse(null, { status: 204 })),
   http.get(ASSESSMENTS_URL, ({ request }) => {
     const denied = unauthorized(request);
     if (denied) return denied;

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { Role } from '../domain/profile';
@@ -28,21 +28,33 @@ describe('app shell and workspaces (integration)', () => {
   it('a patient sees the patient workspace and who is signed in', () => {
     renderAppAt(PATHS.assessment);
 
-    expect(navLinks()).toEqual([
-      'Overview',
-      'New assessment',
-      'My reports',
-      'Appointments',
-      'Account',
-    ]);
-    const header = screen.getByRole('banner');
-    expect(within(header).getByText('Patient workspace')).toBeInTheDocument();
-    expect(within(header).getByText(patientProfile.fullName)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(navLinks()).toEqual(['Overview', 'New assessment', 'My reports', 'Appointments']);
+    const sidebar = screen.getByRole('complementary');
+    const account = within(sidebar).getByRole('link', { name: 'Open your account' });
+    expect(account).toHaveAttribute('href', PATHS.account);
+    expect(within(account).getByText(patientProfile.fullName)).toBeInTheDocument();
+    expect(within(account).getByText('Patient')).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: /Switch to .* theme/ })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.queryByText('Patient workspace')).not.toBeInTheDocument();
+  });
+
+  it.each(['DOCTOR', 'ADMIN'] as const)('shows %s account controls in the sidebar', (role) => {
+    renderAs(role, PATHS.home);
+    const sidebar = screen.getByRole('complementary');
+    expect(within(sidebar).getByText('Sam Lee')).toBeInTheDocument();
+    expect(within(sidebar).getByRole('link', { name: 'Open your account' })).toHaveAttribute(
+      'href',
+      PATHS.account,
+    );
+    expect(within(sidebar).getByRole('button', { name: /Switch to .* theme/ })).toBeInTheDocument();
+    expect(screen.queryByText(/workspace$/i)).not.toBeInTheDocument();
   });
 
   it('before sign-in only the public pages are offered', async () => {
-    renderApp({ entries: [PATHS.home], authStatus: 'anonymous', profile: null });
+    await act(async () => {
+      renderApp({ entries: [PATHS.home], authStatus: 'anonymous', profile: null });
+    });
 
     expect(navLinks()).toEqual(['Home', 'Sign in']);
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
@@ -58,7 +70,58 @@ describe('app shell and workspaces (integration)', () => {
     expect(open).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it.each(['PATIENT', 'DOCTOR', 'ADMIN'] as const)(
+    'opens account settings from the %s profile',
+    async (role) => {
+      const { router } = renderAs(role, PATHS.home);
+      await userEvent.click(screen.getByRole('link', { name: 'Open your account' }));
+
+      expect(router.state.location.pathname).toBe(PATHS.account);
+      expect(screen.getByRole('link', { name: 'Open your account' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    },
+  );
+
+  it('closes the mobile drawer when the account profile is selected, including on the account page', async () => {
+    const { router } = renderAppAt(PATHS.home);
+    const open = screen.getByRole('button', { name: 'Open navigation' });
+    await userEvent.click(open);
+    await userEvent.click(screen.getByRole('link', { name: 'Open your account' }));
+    expect(router.state.location.pathname).toBe(PATHS.account);
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(open);
+    await userEvent.click(screen.getByRole('link', { name: 'Open your account' }));
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('lets patients retry loading recent assessments on the overview', async () => {
+    server.use(
+      http.get(ASSESSMENTS_URL, () => new HttpResponse(null, { status: 503 }), { once: true }),
+    );
+    renderAppAt(PATHS.home);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/unavailable/);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('link', { name: /Migraine/ })).toBeVisible();
+  });
+
   describe('patient reports', () => {
+    it('does not show the previous profile’s cached reports after a new session starts', async () => {
+      const { auth } = renderAppAt(PATHS.reports);
+      expect(await screen.findByRole('link', { name: /Migraine/ })).toBeVisible();
+
+      backend.profile = { ...patientProfile, id: 'another-patient', fullName: 'Another Patient' };
+      backend.assessments = [];
+      act(() => auth.completeLogin());
+
+      expect(screen.queryByRole('link', { name: /Migraine/ })).not.toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'No assessments yet' })).toBeVisible();
+      expect(screen.queryByRole('link', { name: /Migraine/ })).not.toBeInTheDocument();
+    });
+
     it('lists the stored assessments and opens one', async () => {
       const { router } = renderAppAt(PATHS.reports);
 
@@ -69,6 +132,7 @@ describe('app shell and workspaces (integration)', () => {
       expect(rows[0]).toHaveTextContent('Not sent');
       expect(rows[0]).toHaveTextContent('Urgent');
       expect(rows[1]).toHaveTextContent('Reviewed');
+      expect(list).not.toHaveTextContent(/follow-up question/i);
 
       await userEvent.click(rows[0]);
 
@@ -83,6 +147,11 @@ describe('app shell and workspaces (integration)', () => {
       expect(screen.getByText(/bright light makes it worse/)).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Migraine' })).toBeInTheDocument();
       expect(screen.getByText('Report: Not sent')).toBeInTheDocument();
+      expect(screen.queryByText(/follow-up question.*answered/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Find a specialist' })).toHaveAttribute(
+        'href',
+        PATHS.appointments,
+      );
     });
 
     it('filters by report status and searches by condition', async () => {
@@ -113,6 +182,9 @@ describe('app shell and workspaces (integration)', () => {
       expect(
         within(screen.getByRole('main')).getByRole('link', { name: 'Start an assessment' }),
       ).toHaveAttribute('href', PATHS.assessment);
+      expect(
+        within(screen.getByRole('main')).queryByRole('link', { name: 'New assessment' }),
+      ).not.toBeInTheDocument();
     });
 
     it('offers a retry when the list cannot be loaded', async () => {
@@ -199,14 +271,8 @@ describe('app shell and workspaces (integration)', () => {
     it('has its own navigation and links to the review inbox', () => {
       renderAs('DOCTOR', PATHS.home);
 
-      expect(navLinks()).toEqual([
-        'Dashboard',
-        'Assessments',
-        'Schedule',
-        'Doctor profile',
-        'Account',
-      ]);
-      expect(screen.getByRole('heading', { level: 1, name: 'Welcome, Sam Lee' })).toBeVisible();
+      expect(navLinks()).toEqual(['Dashboard', 'Assessments', 'Schedule', 'Doctor profile']);
+      expect(screen.getByRole('heading', { level: 1, name: 'Doctor dashboard' })).toBeVisible();
       expect(screen.getByRole('link', { name: 'Open assessment inbox' })).toHaveAttribute(
         'href',
         PATHS.doctorAssessments,
@@ -292,7 +358,6 @@ describe('app shell and workspaces (integration)', () => {
         'Users',
         'AI model',
         'Access audit',
-        'Account',
       ]);
       expect(
         screen.getByRole('heading', { name: 'Model details are not available yet' }),

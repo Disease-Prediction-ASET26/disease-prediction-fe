@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useInvalidateResources } from '../../application/resourceCache';
 import type { AssessmentResponse } from '../../domain/assessment';
 import { urgencyOf } from '../../domain/assessment';
 import { AssessmentPage } from '../../pages/AssessmentPage';
@@ -12,8 +13,10 @@ import { PATHS } from '../paths';
  */
 export function AssessmentRoute() {
   const navigate = useNavigate();
+  const invalidate = useInvalidateResources();
 
   const handleComplete = (response: AssessmentResponse) => {
+    invalidate();
     const state: AssessmentLocationState = { assessment: response };
     navigate(urgencyOf(response) === 'EMERGENCY' ? PATHS.emergency : PATHS.result, { state });
   };

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useProfile } from '../application/ProfileContext';
 import { useAuth } from '../auth/AuthContext';
 import { Icon } from '../components/ui/Icon';
 import { initialsOf, NAVIGATION, PUBLIC_NAVIGATION, ROLE_LABELS } from './navigation';
 import { PATHS } from './paths';
+import { pageTitle } from './pageTitle';
 import { useAppearance } from '../ThemeContext';
+import { LoadingView } from './guards/LoadingView';
 
 /** Moves focus to the new view's heading after client-side navigation (not on first load). */
 function useFocusHeadingOnNavigate() {
@@ -44,8 +46,7 @@ function Logo() {
 
 /**
  * Pocket Doc app shell for every route: a sidebar with the workspace navigation of the signed-in
- * user's role, a header with who is signed in, then the active route. Before sign-in the sidebar
- * shows only the public pages.
+ * user's role and account controls, then the active route. Public pages use a simple header.
  */
 export function RootLayout() {
   useFocusHeadingOnNavigate();
@@ -57,6 +58,10 @@ export function RootLayout() {
   const { appearance, toggle } = useAppearance();
   const sidebarRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    document.title = `${pageTitle(pathname, profile?.role)} | Pocket Doc`;
+  }, [pathname, profile?.role]);
 
   // Close the mobile navigation whenever the route changes.
   useEffect(() => setNavOpen(false), [pathname]);
@@ -106,8 +111,25 @@ export function RootLayout() {
     };
   }, [navOpen]);
 
+  // Avoid briefly showing public navigation while an existing session is being restored.
+  if (status === 'loading')
+    return (
+      <div className="app-shell public-shell">
+        <div className="app-main">
+          <div className="workspace">
+            <LoadingView />
+          </div>
+        </div>
+      </div>
+    );
+
   const signedIn = status === 'authenticated';
-  const items = signedIn && profile ? NAVIGATION[profile.role] : PUBLIC_NAVIGATION;
+  const items =
+    signedIn && profile
+      ? NAVIGATION[profile.role]
+      : signedIn
+        ? PUBLIC_NAVIGATION.filter((item) => item.to !== PATHS.login)
+        : PUBLIC_NAVIGATION;
   const signOut = async () => {
     if (await logout()) await navigate(PATHS.home);
   };
@@ -122,11 +144,21 @@ export function RootLayout() {
             : 'app-shell public-shell'
       }
     >
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       {signedIn && (
         <aside ref={sidebarRef} className={navOpen ? 'sidebar open' : 'sidebar'} id="app-sidebar">
           <div className="logo">
-            <Logo />
-            <strong>Pocket Doc</strong>
+            <Link
+              className="brand-link"
+              to={PATHS.home}
+              aria-label="Pocket Doc home"
+              onClick={() => setNavOpen(false)}
+            >
+              <Logo />
+              <strong>Pocket Doc</strong>
+            </Link>
             <button
               type="button"
               className="icon-button mobile-close"
@@ -148,14 +180,36 @@ export function RootLayout() {
               ))}
             </ul>
           </nav>
-          {signedIn && (
-            <div className="sidebar-bottom">
-              <button type="button" disabled={logoutPending} onClick={() => void signOut()}>
-                <Icon name="logout" />
-                <span>Sign out</span>
-              </button>
-            </div>
-          )}
+          <div className="sidebar-bottom">
+            {profile && (
+              <NavLink
+                className="user-menu"
+                to={PATHS.account}
+                aria-label="Open your account"
+                end
+                onClick={() => setNavOpen(false)}
+              >
+                <span aria-hidden="true">{initialsOf(profile.fullName, profile.email)}</span>
+                <div>
+                  <strong>{profile.fullName}</strong>
+                  <small>{ROLE_LABELS[profile.role]}</small>
+                </div>
+                <Icon name="chevron" size={16} />
+              </NavLink>
+            )}
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={appearance === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+            >
+              <Icon name={appearance === 'light' ? 'moon' : 'sun'} />
+              <span>{appearance === 'light' ? 'Dark theme' : 'Light theme'}</span>
+            </button>
+            <button type="button" disabled={logoutPending} onClick={() => void signOut()}>
+              <Icon name="logout" />
+              <span>Sign out</span>
+            </button>
+          </div>
         </aside>
       )}
       {navOpen && (
@@ -168,7 +222,7 @@ export function RootLayout() {
       )}
 
       <div className="app-main">
-        <header className="app-header">
+        <header className={signedIn ? 'app-header workspace-mobile-header' : 'app-header'}>
           {signedIn && (
             <button
               ref={menuRef}
@@ -182,10 +236,15 @@ export function RootLayout() {
               <Icon name="menu" />
             </button>
           )}
-          <div className={signedIn ? 'mobile-brand' : 'public-brand'}>
+          <Link
+            className={signedIn ? 'mobile-brand' : 'public-brand'}
+            to={PATHS.home}
+            aria-label="Pocket Doc home"
+            onClick={() => setNavOpen(false)}
+          >
             <Logo />
             <strong>Pocket Doc</strong>
-          </div>
+          </Link>
           {!signedIn && (
             <nav className="public-nav" aria-label="Main">
               {PUBLIC_NAVIGATION.map((item) => (
@@ -195,37 +254,15 @@ export function RootLayout() {
               ))}
             </nav>
           )}
-          <button
-            type="button"
-            className="icon-button theme-toggle"
-            onClick={toggle}
-            aria-label={appearance === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-          >
-            <Icon name={appearance === 'light' ? 'moon' : 'sun'} />
-          </button>
-          {signedIn && profile && (
-            <div className="header-right">
-              <p className="role-label">
-                <Icon
-                  name={
-                    profile.role === 'PATIENT'
-                      ? 'user'
-                      : profile.role === 'DOCTOR'
-                        ? 'doctor'
-                        : 'shield'
-                  }
-                  size={15}
-                />
-                {ROLE_LABELS[profile.role]} workspace
-              </p>
-              <div className="user-menu">
-                <span aria-hidden="true">{initialsOf(profile.fullName, profile.email)}</span>
-                <div>
-                  <strong>{profile.fullName}</strong>
-                  <small>{ROLE_LABELS[profile.role]}</small>
-                </div>
-              </div>
-            </div>
+          {!signedIn && (
+            <button
+              type="button"
+              className="icon-button theme-toggle"
+              onClick={toggle}
+              aria-label={appearance === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+            >
+              <Icon name={appearance === 'light' ? 'moon' : 'sun'} />
+            </button>
           )}
         </header>
         {logoutError && (
@@ -242,6 +279,8 @@ export function RootLayout() {
           </div>
         )}
         <div
+          id="main-content"
+          tabIndex={-1}
           className={
             !signedIn && pathname === PATHS.home ? 'workspace landing-workspace' : 'workspace'
           }

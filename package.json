@@ -8,7 +8,10 @@
     "node": ">=20"
   },
   "scripts": {
+    "fonts:download": "node scripts/fetch-fonts.mjs",
+    "predev": "npm run fonts:download",
     "dev": "vite",
+    "prebuild": "npm run fonts:download",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings=0",
@@ -22,7 +25,7 @@
   },
   "dependencies": {
     "@radix-ui/themes": "^3.3.0",
-    "@teamhanko/hanko-elements": "3.1.0",
+    "@teamhanko/hanko-elements": "3.2.1",
     "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

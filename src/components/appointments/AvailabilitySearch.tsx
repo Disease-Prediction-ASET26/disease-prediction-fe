@@ -4,6 +4,8 @@ import type { AppointmentClient, Visit } from '../../api/appointments';
 import { NetworkError } from '../../api/errors';
 import { useCalendarAction } from '../../application/useCalendarAction';
 import { useMonthVisits } from '../../application/useMonthVisits';
+import { useResourceCache } from '../../application/resourceCache';
+import type { ResourceCache } from '../../application/resourceCache';
 import { SPECIALTIES } from '../../domain/admin';
 import {
   clinicDate,
@@ -18,6 +20,7 @@ import {
 import { PATHS } from '../../routing/paths';
 import { Icon } from '../ui/Icon';
 import { EmptyState } from '../ui/Layout';
+import { Skeleton } from '../ui/Skeleton';
 import { CalendarNotice, LoadProblem } from './CalendarNotice';
 import { MonthCalendar } from './MonthCalendar';
 
@@ -52,8 +55,11 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
   // The key is the request ID. It stays the same until another time is chosen.
   const [chosen, choose] = useState<{ visit: Visit; key: string } | null>(null);
   const { pending, notice, setNotice, run } = useCalendarAction();
-  const { data, busy, refresh } = useMonthVisits(client, 'availability', month, specialty);
+  const cache = useResourceCache();
+  const { data, error, busy, refresh } = useMonthVisits(client, 'availability', month, specialty);
   const results = useRef<HTMLDivElement>(null);
+  const resultsPanel = useRef<HTMLElement>(null);
+  const [previousHeight, setPreviousHeight] = useState(0);
   const review = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -65,11 +71,39 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
     for (const row of data?.entries ?? []) byDay.set(dayOf(row), (byDay.get(dayOf(row)) ?? 0) + 1);
     return byDay;
   }, [data]);
+
+  // A refresh or a specialty change can fill a previously selected day. Do not retain an
+  // invisible filter for that day; an unknown half-month is not the same as a full day.
+  useEffect(() => {
+    if (!data || busy) return;
+    setDays((old) => {
+      const next = new Set(
+        [...old].filter(
+          (day) => !data.loaded[Number(day.slice(8)) < 16 ? 0 : 1] || counts.has(day),
+        ),
+      );
+      return next.size === old.size ? old : next;
+    });
+  }, [busy, counts, data]);
+
   const rows = useMemo(
     () => (data?.entries ?? []).filter((row) => !days.size || days.has(dayOf(row))),
     [data, days],
   );
   const groups = useMemo(() => groupTimes(rows), [rows]);
+  const lastResults = useRef<{
+    cache: ResourceCache | null;
+    month: string;
+    days: ReadonlySet<string>;
+    rows: Visit[];
+    groups: ReturnType<typeof groupTimes>;
+    incomplete: boolean;
+  } | null>(null);
+  const incomplete = !!data?.problem;
+  useEffect(() => {
+    if (data) lastResults.current = { cache, month, days, rows, groups, incomplete };
+    else if (lastResults.current?.cache !== cache) lastResults.current = null;
+  }, [cache, data, days, groups, incomplete, month, rows]);
 
   function countOf(day: string) {
     const known = data?.loaded[Number(day.slice(8)) < 16 ? 0 : 1];
@@ -77,6 +111,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
   }
   function goTo(next: string) {
     if (next < monthOf(today) || pending) return false;
+    setPreviousHeight(resultsPanel.current?.getBoundingClientRect().height ?? 0);
     setMonth(next);
     setDays(new Set());
     choose(null);
@@ -84,6 +119,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
     return true;
   }
   function filter(change: () => void) {
+    setPreviousHeight(resultsPanel.current?.getBoundingClientRect().height ?? 0);
     choose(null);
     setNotice(null);
     change();
@@ -116,12 +152,24 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
     });
   }
 
-  const incomplete = !!data?.problem;
-  const heading = days.size
-    ? `Open times on ${plural(days.size, 'selected date')}`
-    : `Open times in ${monthLabel(month)}`;
+  const chosenIsAvailable =
+    !chosen || !!data?.entries.some((row) => row.slotId === chosen.visit.slotId);
+  // Keep the previous results in place while the next month loads. They remain labelled with
+  // their original month and cannot be booked until the new availability has arrived.
+  const updating = !data && !error && !!cache && lastResults.current?.cache === cache;
+  const displayed = updating ? lastResults.current : { month, days, rows, groups, incomplete };
+  const shownMonth = displayed?.month ?? month;
+  const shownDays = displayed?.days ?? days;
+  const shownRows = displayed?.rows ?? rows;
+  const shownGroups = displayed?.groups ?? groups;
+  const shownIncomplete = displayed?.incomplete ?? incomplete;
+  const heading = shownDays.size
+    ? `Open times on ${plural(shownDays.size, 'selected date')}`
+    : `Open times in ${monthLabel(shownMonth)}`;
   const summary = !data
-    ? `Loading ${monthLabel(month)}…`
+    ? error
+      ? 'Times could not be loaded'
+      : `Loading ${monthLabel(month)}…`
     : `${monthLabel(month)}: ${plural(rows.length, 'open time')}` +
       (days.size ? ` on ${plural(days.size, 'selected date')}` : '') +
       (incomplete ? '. Some dates could not be loaded' : '');
@@ -154,7 +202,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
           <button
             type="button"
             className="button secondary"
-            disabled={pending || !rows.length || !consent}
+            disabled={pending || busy || !!error || !rows.length || !consent}
             onClick={() => results.current?.querySelector<HTMLElement>('.time-button')?.focus()}
           >
             Earliest available
@@ -173,6 +221,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
           onRetry={() => void refresh()}
         />
       )}
+      {error && <LoadProblem text={error} onRetry={() => void refresh()} />}
 
       <div className="search-layout">
         <section className="panel month-panel" aria-label="Month">
@@ -223,6 +272,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
               )
             }
           />
+          <p className="calendar-scroll-note">Scroll sideways to see the whole week.</p>
           <p className="control-note">Select dates to narrow the list. Nothing is booked yet.</p>
         </section>
 
@@ -254,11 +304,16 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
                 You can cancel at any time before the visit starts. Booking does not share your
                 report.
               </p>
+              {!busy && !error && !chosenIsAvailable && (
+                <p className="message message-warning" role="alert">
+                  This time could not be confirmed as available. Go back and choose another time.
+                </p>
+              )}
               <div className="calendar-actions">
                 <button
                   type="button"
                   className="button primary"
-                  disabled={pending}
+                  disabled={pending || busy || !!error || !chosenIsAvailable}
                   onClick={() => book(chosen)}
                 >
                   {pending ? 'Booking…' : 'Confirm booking'}
@@ -281,43 +336,57 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
               </div>
             </section>
           )}
-          <section className="panel results-panel" aria-labelledby="results-heading">
+          <section
+            ref={resultsPanel}
+            className="panel results-panel"
+            aria-labelledby="results-heading"
+            aria-busy={busy}
+            style={!data && previousHeight ? { minHeight: previousHeight } : undefined}
+          >
             <h2 id="results-heading">{heading}</h2>
-            <p role="status" className="results-summary">
+            <p role={data || error || updating ? 'status' : undefined} className="results-summary">
               {summary}
             </p>
-            {data && !rows.length && !incomplete && (
+            {!data && !error && !updating && <Skeleton label={`Loading ${monthLabel(month)}…`} />}
+            {(data || updating) && !shownRows.length && !shownIncomplete && (
               <EmptyState
                 icon="calendar"
                 title={
-                  days.size
+                  shownDays.size
                     ? 'No open times on the selected dates'
-                    : `No open times left in ${monthLabel(month)}`
+                    : `No open times left in ${monthLabel(shownMonth)}`
                 }
                 body={
-                  days.size
+                  shownDays.size
                     ? 'Other dates this month may still have times.'
                     : 'Try the next month or another specialty.'
                 }
                 action={
                   <div className="calendar-actions">
-                    {days.size > 0 ? (
-                      <button type="button" className="button secondary" onClick={wholeMonth}>
+                    {shownDays.size > 0 ? (
+                      <button
+                        type="button"
+                        className="button secondary"
+                        disabled={busy}
+                        onClick={wholeMonth}
+                      >
                         Search the whole month
                       </button>
                     ) : (
                       <button
                         type="button"
                         className="button secondary"
+                        disabled={busy}
                         onClick={() => goTo(shiftMonth(month, 1))}
                       >
-                        See {monthLabel(shiftMonth(month, 1))}
+                        See {monthLabel(shiftMonth(shownMonth, 1))}
                       </button>
                     )}
                     {specialty && (
                       <button
                         type="button"
                         className="button secondary"
+                        disabled={busy}
                         onClick={() => filter(() => setSpecialty(''))}
                       >
                         Search all specialties
@@ -328,7 +397,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
               />
             )}
             <div aria-busy={busy}>
-              {groups.map(({ day, doctors }) => (
+              {shownGroups.map(({ day, doctors }) => (
                 <section key={day} className="day-group" aria-labelledby={'day-' + day}>
                   <h3 id={'day-' + day}>{dateLabel(day)}</h3>
                   {doctors.map(([key, times]) => (
@@ -347,7 +416,7 @@ export function AvailabilitySearch(props: AvailabilitySearchProps) {
                               type="button"
                               className="button secondary time-button"
                               data-slot={row.slotId}
-                              disabled={pending || !consent}
+                              disabled={pending || busy || !!error || !consent}
                               aria-pressed={chosen?.visit.slotId === row.slotId}
                               aria-label={`${slotLabel(row.startsAt)}, ${dateLabel(day)}, ${row.doctorName}`}
                               onClick={() => {

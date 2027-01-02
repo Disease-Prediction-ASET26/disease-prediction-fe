@@ -10,11 +10,14 @@ import { EMERGENCY_NUMBER } from '../../components/EmergencyBanner';
 import { ReportRows } from '../../components/ReportRows';
 import { Icon } from '../../components/ui/Icon';
 import { EmergencyNote, PageHeader } from '../../components/ui/Layout';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { reportStatusLabel } from '../../domain/history';
 import type { Profile } from '../../domain/profile';
 import { PATHS } from '../paths';
 import { isDeactivated } from '../../domain/profile';
 import { AccountDeactivatedView } from '../guards/AccountDeactivatedView';
+import { LoadingView } from '../guards/LoadingView';
+import { ProfileLoadError } from '../guards/ProfileLoadError';
 import { AdminDashboard } from './admin/AdminOverviewPage';
 import { DoctorDashboard } from './workspaces';
 
@@ -25,6 +28,11 @@ import { DoctorDashboard } from './workspaces';
 export function HomePage() {
   const { status } = useAuth();
   const { status: profileStatus, profile } = useProfile();
+
+  if (status === 'loading') return <LoadingView />;
+  if (status === 'authenticated' && (profileStatus === 'none' || profileStatus === 'loading'))
+    return <LoadingView label="Loading your profile…" />;
+  if (status === 'authenticated' && profileStatus === 'error') return <ProfileLoadError />;
 
   if (status === 'authenticated' && profileStatus === 'ready' && profile) {
     if (isDeactivated(profile)) return <AccountDeactivatedView />;
@@ -93,14 +101,13 @@ function Landing() {
 }
 
 function PatientDashboard({ profile }: { profile: Profile }) {
-  const { state } = useAssessmentList();
-  const firstName = profile.fullName.trim().split(/\s+/)[0] || profile.fullName;
+  const { state, reload } = useAssessmentList();
   const latest = state.status === 'success' ? state.data[0] : undefined;
 
   return (
     <main>
       <PageHeader
-        title={`Hello, ${firstName}`}
+        title="Your overview"
         description="Start a symptom assessment or review a previous one."
       />
       <EmergencyNote>
@@ -119,7 +126,7 @@ function PatientDashboard({ profile }: { profile: Profile }) {
         <li className="stat">
           <div>
             <small>Latest assessment</small>
-            {state.status === 'loading' && <strong>Loading…</strong>}
+            {state.status === 'loading' && <span className="skeleton-inline" aria-hidden="true" />}
             {state.status === 'error' && <strong>Unavailable</strong>}
             {state.status === 'success' &&
               (latest ? (
@@ -164,15 +171,14 @@ function PatientDashboard({ profile }: { profile: Profile }) {
             View all <Icon name="chevron" size={15} />
           </Link>
         </div>
-        {state.status === 'loading' && (
-          <p className="panel-message" role="status">
-            Loading your assessments…
-          </p>
-        )}
+        {state.status === 'loading' && <Skeleton label="Loading your assessments…" />}
         {state.status === 'error' && (
-          <p className="panel-message" role="alert">
-            {state.message}
-          </p>
+          <div className="panel-message" role="alert">
+            <p>{state.message}</p>
+            <button type="button" className="button secondary" onClick={reload}>
+              Try again
+            </button>
+          </div>
         )}
         {state.status === 'success' &&
           (state.data.length > 0 ? (

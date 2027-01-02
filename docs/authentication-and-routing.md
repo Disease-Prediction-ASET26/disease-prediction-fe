@@ -11,11 +11,27 @@ registration and login; the Hanko SDK keeps the session token, and the API clien
 
 The login page offers email and Google first. After entering an email, users can choose a passcode,
 password or passkey. The browser may still offer saved passkeys through autofill on the email field.
+When a user opens an invitation, sign-in waits for its details before showing the registration form.
+Direct sign-in opens the account's overview. A user who was asked to sign in for a specific page
+returns to that page instead.
 
 Routes: `/login` (public), `/onboarding` (first login: name, optional date of birth, consent),
 `/account` (profile, consent, sign-in methods, sign out). The assessment routes need a finished
 profile and an active consent; the home page stays public. Route guards only shape the UI: the
 backend checks the token on every request.
+
+On the home page, the app waits for the session and profile check before showing the visitor page
+or the signed-in overview. If the profile cannot be loaded, the user can retry.
+
+Select Pocket Doc in the header or sidebar to return home. Select your profile in the sidebar to
+open account settings.
+
+Recently viewed lists and calendars can stay on screen when you return to them. The app keeps this
+data only in memory, for reuse for up to 30 seconds, and checks for updates on return. It clears the
+cache when the session, signed-in profile or its access changes, and after changes such as booking
+or sending a report.
+Assessment and clinical report details are fetched again. Booking, cancellation and slot changes
+wait for the relevant calendar to finish refreshing.
 
 In the deployed Hanko configuration, an account created with email cannot be connected to Google.
 Use email to sign in to that account. An account created with Google can also use email sign-in with

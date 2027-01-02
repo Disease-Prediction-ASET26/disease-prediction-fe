@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { receivedRequests, validationErrorHandler } from '../test/mocks/handlers';
 import { server } from '../test/mocks/server';
@@ -27,9 +27,7 @@ describe('navigation flow (integration)', () => {
 
       expect(menu).toHaveAttribute('aria-expanded', 'true');
       expect(
-        within(screen.getByRole('complementary')).getByRole('button', {
-          name: 'Close navigation',
-        }),
+        within(screen.getByRole('complementary')).getByRole('link', { name: 'Pocket Doc home' }),
       ).toHaveFocus();
       await user.keyboard('{Shift>}{Tab}{/Shift}');
       expect(screen.getByRole('button', { name: 'Sign out' })).toHaveFocus();
@@ -41,9 +39,33 @@ describe('navigation flow (integration)', () => {
       await user.keyboard('{Escape}');
       expect(menu).toHaveAttribute('aria-expanded', 'false');
       expect(menu).toHaveFocus();
+
+      await user.click(menu);
+      await user.click(
+        within(screen.getByRole('complementary')).getByRole('link', { name: 'Pocket Doc home' }),
+      );
+      expect(menu).toHaveAttribute('aria-expanded', 'false');
     } finally {
       requestAnimationFrame.mockRestore();
     }
+  });
+
+  it('returns to the overview from the sidebar and the mobile brand', async () => {
+    const user = userEvent.setup();
+    const { router } = renderAppAt(PATHS.assessment);
+
+    await user.click(
+      within(screen.getByRole('complementary')).getByRole('link', { name: 'Pocket Doc home' }),
+    );
+    expect(router.state.location.pathname).toBe(PATHS.home);
+    expect(await screen.findByRole('heading', { name: 'Your overview' })).toBeVisible();
+
+    await user.click(screen.getByRole('link', { name: /Start a new assessment/ }));
+    await user.click(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Pocket Doc home' }),
+    );
+    expect(router.state.location.pathname).toBe(PATHS.home);
+    expect(await screen.findByRole('heading', { name: 'Your overview' })).toBeVisible();
   });
 
   it('home → assessment via the call to action', async () => {
@@ -53,6 +75,22 @@ describe('navigation flow (integration)', () => {
 
     expect(router.state.location.pathname).toBe(PATHS.assessment);
     expect(textbox()).toBeInTheDocument();
+  });
+
+  it('updates the browser title when navigating between views', async () => {
+    renderAppAt(PATHS.home);
+    expect(document.title).toBe('Overview | Pocket Doc');
+
+    await userEvent.click(screen.getByRole('link', { name: /Start a new assessment/ }));
+    expect(document.title).toBe('New assessment | Pocket Doc');
+  });
+
+  it('offers a keyboard shortcut past repeated navigation', () => {
+    renderAppAt(PATHS.home);
+    const skip = screen.getByRole('link', { name: 'Skip to content' });
+    const target = document.querySelector(skip.getAttribute('href')!);
+    expect(target).toHaveAttribute('tabindex', '-1');
+    expect(target).toContainElement(screen.getByRole('main'));
   });
 
   it('a valid submit navigates to /assessment/result and renders the predictions', async () => {
@@ -77,7 +115,7 @@ describe('navigation flow (integration)', () => {
     await submit();
 
     const heading = await screen.findByRole('heading', { level: 1, name: 'Your assessment' });
-    expect(heading).toHaveFocus();
+    await waitFor(() => expect(heading).toHaveFocus());
   });
 
   it('an emergency response navigates to /assessment/emergency and shows the 112 banner', async () => {
