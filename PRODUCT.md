@@ -10,29 +10,37 @@ web
 
 Patients who experience symptoms and want to understand possible conditions and seek care.
 
-## Product Purpose
+## Product purpose
 
-Pocket Doc helps patients describe symptoms and receive an assessment with possible conditions, explanations, and precautions. Results are not a medical diagnosis. Emergency warnings take priority over the assessment flow.
+Pocket Doc helps patients describe symptoms and receive an assessment with possible conditions,
+explanations, and precautions. Results are not a medical diagnosis. Emergency warnings take priority
+over the assessment flow.
 
-## Operating Context
+## Operating context
 
-Patients can enter symptoms in their own words, select them from a checklist, and answer follow-up questions when needed. They can review saved assessments. Sign-in, a completed profile, and active health data consent are required to submit an assessment.
+Patients can enter symptoms in their own words, select them from a checklist, and answer follow-up
+questions when needed. They can review saved assessments. Sign-in, a completed profile, and active
+health data consent are required to submit an assessment.
 
-## Capabilities and Constraints
+## Capabilities and constraints
 
-- The app shows an emergency alert instead of continuing the normal assessment when an emergency is detected.
+- The app shows an emergency alert instead of continuing the normal assessment when an emergency is
+  detected.
 - Patients can manage their profile and consent in their account.
-- Patients can share reports separately from appointments. Booking requires active consent. Doctors inherit their clinic from the invitation. Fictional clinics are for testing only.
+- Patients can share reports separately from appointments. Booking requires active consent. Doctors
+  inherit their clinic from the invitation. Fictional clinics are for testing only.
 
-## Brand Commitments
+## Brand commitments
 
 The patient web app uses the name Pocket Doc.
 
-## Evidence on Hand
+## Evidence on hand
 
-The app's current behavior and copy are in `src/`. Setup and routes are described in `README.md`. Do not invent clinical validation, outcomes, testimonials, or other proof.
+The app's current behavior and copy are in `src/`. Setup starts in [the README](README.md). Routes
+are described in the [frontend guides](docs/). Do not invent clinical validation, outcomes,
+testimonials, or other proof.
 
-## Product Principles
+## Product principles
 
 - Make symptom assessment understandable to patients.
 - Keep the limits of predictions clear and give emergency warnings priority.

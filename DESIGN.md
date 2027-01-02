@@ -64,27 +64,30 @@ components:
 
 ## Overview
 
-Use forest green, sage and warm ivory in light mode. Use dark neutral surfaces with green accents in dark mode. A pocket and cross mark identifies Pocket Doc. Keep emergency guidance visible and do not imply that an assessment is
-a diagnosis. Radix Themes uses the grass accent, sage neutral and medium radius.
+Use forest green, sage and warm ivory in light mode. Use dark neutral surfaces with green accents in
+dark mode. A pocket and cross mark identifies Pocket Doc. Keep emergency guidance visible and do not
+imply that an assessment is a diagnosis. Radix Themes uses the grass accent, sage neutral and medium
+radius.
 
 ## Colors
 
-Use green for navigation, selection and ordinary actions. Use warm backgrounds and borders to
-group content. Use amber for warnings, red for errors and emergencies, and green for success.
-Retain the meaning of these states in both light and dark mode.
+Use green for navigation, selection and ordinary actions. Use warm backgrounds and borders to group
+content. Use amber for warnings, red for errors and emergencies, and green for success. Retain the
+meaning of these states in both light and dark mode.
 
 `src/styles.css` defines the full light and dark palettes. Radix Themes provides its own scales.
 
 ## Typography
 
-The public welcome and wordmark use the self-hosted Cormorant Garamond serif. The workspace and
-body copy use a system sans-serif stack. The landing heading uses `clamp(64px, 7.5vw, 110px)`
-on desktop and a smaller mobile scale.
+The public welcome and wordmark use the self-hosted Cormorant Garamond serif. The workspace and body
+copy use a system sans-serif stack. The landing heading uses `clamp(64px, 7.5vw, 110px)` on desktop
+and a smaller mobile scale.
 
 ## Layout
 
-The public home page has a full-width welcome and a simple header. The signed-in desktop shell has a 244px sidebar and a workspace up to 1320px wide. Narrow pages are at most
-840px wide. At 900px and below, the sidebar becomes a drawer and multi-column areas stack.
+The public home page has a full-width welcome and a simple header. The signed-in desktop shell has a
+244px sidebar and a workspace up to 1320px wide. Narrow pages are at most 840px wide. At 900px and
+below, the sidebar becomes a drawer and multi-column areas stack.
 
 ## Shapes
 
@@ -99,13 +102,13 @@ links and fields use a 3px focus outline with a 2px offset.
   hints adjacent to their controls. Use native controls where they already work well.
 - **Navigation:** Links show a green-tinted active state. The mobile drawer closes on Escape and
   returns focus to its trigger.
-- **Panels and badges:** Panels group related content with a border. Radix badges convey status;
-  use text as well as color to communicate meaning.
-- **Icons:** Use Lucide through the shared `Icon` component. Icons beside text are decorative;
-  give icon-only controls an accessible name.
+- **Panels and badges:** Panels group related content with a border. Radix badges convey status; use
+  text as well as color to communicate meaning.
+- **Icons:** Use Lucide through the shared `Icon` component. Icons beside text are decorative; give
+  icon-only controls an accessible name.
 - **Emergency guidance:** Keep the warning readable and immediate, with a clear emergency action.
 
-## Do's and Don'ts
+## Design rules
 
 - Do maintain light and dark palettes together and check contrast in both.
 - Do use plain, specific language and explain requirements where they affect the next step.
